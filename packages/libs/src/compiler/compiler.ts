@@ -1,4 +1,4 @@
-import type { Context } from 'libs/context';
+import type { Context } from '#libs/context';
 
 export interface Program {
 	run: (ctx: Context) => Promise<void>;

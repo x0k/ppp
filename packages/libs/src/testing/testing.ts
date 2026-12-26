@@ -1,7 +1,7 @@
-import type { Logger } from 'libs/logger';
-import type { Context } from 'libs/context';
-import type { Compiler, CompilerFactory } from 'libs/compiler';
-import { isDeepEqual } from 'libs/deep-equal';
+import type { Logger } from '#libs/logger';
+import type { Context } from '#libs/context';
+import type { Compiler, CompilerFactory } from '#libs/compiler/index';
+import { isDeepEqual } from '#libs/deep-equal';
 
 export interface TestCase<I, O> {
 	input: I;

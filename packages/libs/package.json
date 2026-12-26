@@ -6,6 +6,13 @@
 	"license": "ISC",
 	"author": "Krasilnikov Roman",
 	"type": "module",
+	"imports": {
+		"#libs/*": {
+			"types": "./src/*.ts",
+			"development": "./src/*.ts",
+			"default": "./dist/*.js"
+		}
+	},
 	"exports": {
 		"./sync": "./dist/sync/index.js",
 		"./actor": "./dist/actor/index.js",
@@ -22,7 +29,7 @@
 	"scripts": {
 		"build": "tsc",
 		"dev": "tsc --watch",
-		"test": "vitest run",
+		"test": "vitest run --typecheck",
 		"format": "oxfmt",
 		"format:check": "oxfmt --check ."
 	},

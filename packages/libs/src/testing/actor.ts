@@ -4,11 +4,11 @@ import {
 	createRecoverableContext,
 	withCancel,
 	type Context
-} from 'libs/context';
-import { createLogger } from 'libs/logger';
-import { stringifyError } from 'libs/error';
-import { compileJsModule } from 'libs/js';
-import type { Streams } from 'libs/io';
+} from '#libs/context';
+import { createLogger } from '#libs/logger';
+import { stringifyError } from '#libs/error';
+import { compileJsModule } from '#libs/js';
+import type { Streams } from '#libs/io';
 import {
 	Actor,
 	MessageType,
@@ -18,10 +18,10 @@ import {
 	type EventMessage,
 	type IncomingMessage,
 	type OutgoingMessage
-} from 'libs/actor';
-import { writeToQueue, SharedQueue, createStreamsClient } from 'libs/sync';
-import type { File } from 'libs/compiler';
-import type { RemoteCompilerFactoryOptions } from 'libs/compiler/actor';
+} from '#libs/actor/index';
+import { writeToQueue, SharedQueue, createStreamsClient } from '#libs/sync/index';
+import type { File } from '#libs/compiler/index';
+import type { RemoteCompilerFactoryOptions } from '#libs/compiler/actor';
 
 import type { TestProgram, TestCompiler } from './testing.js';
 

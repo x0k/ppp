@@ -1,6 +1,6 @@
-import type { ReadableStreamOfBytes, Streams, Writer } from 'libs/io';
-import { makeErrorWriter } from 'libs/logger';
-import { noop } from 'libs/function';
+import type { ReadableStreamOfBytes, Streams, Writer } from '#libs/io';
+import { makeErrorWriter } from '#libs/logger';
+import { noop } from '#libs/function';
 
 import type { SharedQueue } from './shared-queue.js';
 

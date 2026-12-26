@@ -7,18 +7,18 @@ import {
 	type EventMessage,
 	type IncomingMessage,
 	type OutgoingMessage
-} from 'libs/actor';
-import { SharedQueue, createStreamsClient, writeToQueue } from 'libs/sync';
+} from '#libs/actor/index';
+import { SharedQueue, createStreamsClient, writeToQueue } from '#libs/sync/index';
 import {
 	CanceledError,
 	createContext,
 	createRecoverableContext,
 	withCancel,
 	type Context
-} from 'libs/context';
-import { stringifyError } from 'libs/error';
-import { createLogger } from 'libs/logger';
-import type { ReadableStreamOfBytes, Streams, Writer } from 'libs/io';
+} from '#libs/context';
+import { stringifyError } from '#libs/error';
+import { createLogger } from '#libs/logger';
+import type { ReadableStreamOfBytes, Streams, Writer } from '#libs/io';
 
 import type { Compiler, CompilerFactory, File, Program } from './compiler.js';
 

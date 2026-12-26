@@ -8,7 +8,7 @@ let r: SharedQueue;
 
 describe('SharedQueue Tests', () => {
 	beforeEach(() => {
-		buffer = new ArrayBuffer(32);
+		buffer = new SharedArrayBuffer(32);
 		w = new SharedQueue(buffer);
 		r = new SharedQueue(buffer);
 	});
@@ -66,5 +66,54 @@ describe('SharedQueue Tests', () => {
 		for (const item of r.read()) {
 			expect(item.bytes).toEqual(empty);
 		}
+	});
+
+	it('Should store and read strings', () => {
+		const text = 'hello world';
+		w.pushString(text);
+		w.commit();
+		const values: string[] = [];
+		for (const item of r.read()) {
+			values.push(item.string);
+		}
+		expect(values).toEqual([text]);
+	});
+
+	it('Should store typed values', () => {
+		const uintBuffer = new SharedArrayBuffer(32);
+		const uintWriter = new SharedQueue(uintBuffer);
+		const uintReader = new SharedQueue(uintBuffer);
+		uintWriter.pushUint(123);
+		uintWriter.commit();
+		expect(uintReader.blockingRead().next().value.uint).toBe(123);
+
+		const intBuffer = new SharedArrayBuffer(32);
+		const intWriter = new SharedQueue(intBuffer);
+		const intReader = new SharedQueue(intBuffer);
+		intWriter.pushInt(-42);
+		intWriter.commit();
+		expect(intReader.blockingRead().next().value.int).toBe(-42);
+
+		const floatBuffer = new SharedArrayBuffer(32);
+		const floatWriter = new SharedQueue(floatBuffer);
+		const floatReader = new SharedQueue(floatBuffer);
+		floatWriter.pushFloat(3.5);
+		floatWriter.commit();
+		expect(floatReader.blockingRead().next().value.float).toBe(3.5);
+	});
+
+	it('Should reject data that is too large for the buffer', () => {
+		expect(() => w.pushBytes(new Uint8Array(21))).toThrow('Too large');
+		expect(w.index).toBe(0);
+	});
+
+	it('Should pop with blockingPop', () => {
+		w.pushString('data');
+		w.commit();
+		let value: string | undefined;
+		r.blockingPop((queue) => {
+			value = queue.string;
+		});
+		expect(value).toBe('data');
 	});
 });
