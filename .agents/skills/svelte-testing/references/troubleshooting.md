@@ -159,7 +159,7 @@ test('API endpoint', async () => {
 	const formData = new FormData();
 	const request = new Request('http://localhost/api', {
 		method: 'POST',
-		body: formData,
+		body: formData
 	});
 	const response = await POST({ request });
 	expect(response.status).toBe(200);

@@ -13,8 +13,6 @@ import { ZigCompiler } from './zig-compiler.js';
 import { ZigProgram } from './zig-program.js';
 import { ZigTestProgram } from './zig-test-program.js';
 
-export type { ZigOptions } from './options.js';
-
 export interface ZigHostAssets {
 	zigWasmUrl: string;
 	compilerRtUrl: string;

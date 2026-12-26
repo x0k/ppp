@@ -14,8 +14,6 @@ import { util } from './jvm/index.js';
 import { makeJVMFactory, type JVMFactory } from './jvm-factory.js';
 import type { JavaOptions } from './options.js';
 
-export type { JavaOptions } from './options.js';
-
 export interface JavaHostAssets {
 	libZipUrl: string;
 }

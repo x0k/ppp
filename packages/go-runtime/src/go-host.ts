@@ -15,8 +15,6 @@ import { GoTestProgram } from './go-test-program.js';
 import type { CompilerFactory as GoModuleCompilerFactory } from './model.js';
 import type { GoOptions } from './options.js';
 
-export type { GoOptions } from './options.js';
-
 export interface GoHostAssets {
 	compilerWasmUrl: string;
 }

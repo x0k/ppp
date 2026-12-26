@@ -12,8 +12,6 @@ import { phpCompilerFactory } from './php-compiler-factory.js';
 import { PHPProgram } from './php-program.js';
 import { PHPTestProgram } from './php-test-program.js';
 
-export type { PhpMemoryLimit, PhpOptions } from './options.js';
-
 export interface PhpHostAssets {
 	phpWasmUrl: string;
 }

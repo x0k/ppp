@@ -17,8 +17,8 @@ const mockRequest = {
 		get: vi.fn((key) => {
 			if (key === 'email') return 'test@example.com';
 			if (key === 'password') return 'pass123';
-		}),
-	}),
+		})
+	})
 };
 // This passes even if real FormData API differs!
 
@@ -29,13 +29,13 @@ formData.append('password', 'pass123');
 
 const request = new Request('http://localhost/register', {
 	method: 'POST',
-	body: formData,
+	body: formData
 });
 
 // Only mock external services
 vi.mocked(database.createUser).mockResolvedValue({
 	id: '123',
-	email: 'test@example.com',
+	email: 'test@example.com'
 });
 
 const response = await POST({ request });

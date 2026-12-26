@@ -11,8 +11,6 @@ import { JsProgram, JsTestProgram } from 'javascript-runtime';
 import type { TsOptions } from './options.js';
 import { TsModuleCompiler } from './ts-module-compiler.js';
 
-export type { TsOptions } from './options.js';
-
 export interface TsHostAssets {
 	tscWasmUrl: string;
 }

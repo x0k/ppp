@@ -20,8 +20,6 @@ import { DotnetTestProgram } from './dotnet-test-program.js';
 import { makeExecutionCode } from './execution-code-factory.js';
 import type { DotnetLibs, DotnetOptions } from './options.js';
 
-export type { DotnetLibs, DotnetOptions } from './options.js';
-
 export interface DotnetHostAssets {
 	dotnetUrl: string;
 	libs: Record<DotnetLibs, string[]>;

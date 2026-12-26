@@ -52,15 +52,9 @@ describe('ContactForm', () => {
 		test('renders with default props', async () => {
 			render(ContactForm);
 
-			await expect
-				.element(page.getByRole('textbox', { name: /email/i }))
-				.toBeInTheDocument();
-			await expect
-				.element(page.getByRole('textbox', { name: /message/i }))
-				.toBeInTheDocument();
-			await expect
-				.element(page.getByRole('button', { name: /submit/i }))
-				.toBeInTheDocument();
+			await expect.element(page.getByRole('textbox', { name: /email/i })).toBeInTheDocument();
+			await expect.element(page.getByRole('textbox', { name: /message/i })).toBeInTheDocument();
+			await expect.element(page.getByRole('button', { name: /submit/i })).toBeInTheDocument();
 		});
 
 		test.skip('renders all form fields', () => {});

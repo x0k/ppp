@@ -12,8 +12,6 @@ import { CppTestProgram } from './cpp-test-program.js';
 import type { CppOptions } from './options.js';
 import { createProgramWASI } from './wasi.js';
 
-export type { CppOptions } from './options.js';
-
 export interface CppHostAssets {
 	clangWasmUrl: string;
 	lldWasmUrl: string;

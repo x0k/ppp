@@ -11,8 +11,6 @@ import { luaRuntimeFactory, type LuaRuntime } from './lua-runtime-factory.js';
 import { LuaTestProgram } from './lua-test-program.js';
 import type { LuaOptions } from './options.js';
 
-export type { LuaOptions } from './options.js';
-
 export interface LuaHostAssets {
 	glueWasmUrl: string;
 }

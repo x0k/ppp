@@ -103,12 +103,12 @@ jobs:
       - name: Build
         run: nix develop -c pnpm run build
         env:
-          BASE_PATH: "/${{ github.event.repository.name }}"
+          BASE_PATH: '/${{ github.event.repository.name }}'
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: "apps/ppp/dist/"
+          path: 'apps/ppp/dist/'
 
   deploy:
     needs: build

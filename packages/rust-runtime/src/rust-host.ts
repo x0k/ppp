@@ -11,8 +11,6 @@ import type { RustOptions } from './options.js';
 import { RustProgram } from './rust-program.js';
 import { RustTestProgram } from './rust-test-program.js';
 
-export type { RustOptions } from './options.js';
-
 export interface RustHostAssets {
 	miriWasmUrl: string;
 	libs: Record<string, string>;

@@ -13,8 +13,6 @@ import { GleamProgram, type GleamModule } from './gleam-program.js';
 import { GleamStdin, withGleamStdin } from './gleam-stdin.js';
 import type { GleamOptions } from './options.js';
 
-export type { GleamOptions } from './options.js';
-
 export interface GleamHostAssets {
 	compilerWasmUrl: string;
 	stdlibIndexUrl: string;

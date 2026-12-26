@@ -7,8 +7,6 @@ import { JsProgram } from './js-program.js';
 import { JsTestProgram } from './js-test-program.js';
 import type { JsOptions, JsSourceType } from './options.js';
 
-export type { JsOptions, JsSourceType } from './options.js';
-
 export type InvokeTestMethod<M, I, O> = (m: M, input: I) => Promise<O>;
 
 export class JsTestCompilerFactory {

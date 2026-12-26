@@ -9,8 +9,6 @@ import { PyProgram } from './py-program.js';
 import { pyRuntimeFactory } from './py-runtime-factory.js';
 import { PyTestProgram } from './py-test-program.js';
 
-export type { PythonOptimization, PythonOptions } from './options.js';
-
 export interface PythonHostAssets {
 	indexUrl: string;
 }

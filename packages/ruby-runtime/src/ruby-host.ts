@@ -11,8 +11,6 @@ import { RubyProgram } from './ruby-program.js';
 import { RubyTestProgram } from './ruby-test-program.js';
 import { createRubyVM, rubyEntryFile, rubyFilePath } from './ruby-vm-factory.js';
 
-export type { RubyOptions } from './options.js';
-
 export interface RubyHostAssets {
 	rubyWasmUrl: string;
 }
