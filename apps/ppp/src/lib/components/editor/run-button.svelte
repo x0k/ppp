@@ -8,11 +8,12 @@
 	interface Props {
 		onClick: () => void;
 		status: ProcessStatus;
+		disabled?: boolean;
 	}
-	const { onClick, status }: Props = $props();
+	const { onClick, status, disabled = false }: Props = $props();
 </script>
 
-<button class="btn capitalize btn-primary btn-sm" onclick={onClick}>
+<button class="btn capitalize btn-primary btn-sm" {disabled} onclick={onClick}>
 	{#if status === 'running'}
 		<span class="loading loading-spinner"></span>
 		{m.stop()}

@@ -195,7 +195,7 @@
 				<VimStatus bind:vimState />
 				<Dropdown bind:value={lang} options={languages}>
 					{#snippet preLabel(lang)}
-						{@const Icon = LANGUAGE_ICONS[lang]}
+						{const Icon = $derived(LANGUAGE_ICONS[lang])}
 						<Icon />
 					{/snippet}
 					{#snippet label(lang)}
