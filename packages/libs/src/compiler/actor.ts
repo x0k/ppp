@@ -17,15 +17,15 @@ import {
 	type Context
 } from '#libs/context';
 import { stringifyError } from '#libs/error';
-import type { JsonValue } from '#libs/json';
 import { createLogger } from '#libs/logger';
 import type { ReadableStreamOfBytes, Writer } from '#libs/io';
+import * as v from 'valibot';
 
 import type { Compiler, File, Program, RuntimeHost } from './compiler.js';
 
 interface InitializePayload {
 	buffer: SharedArrayBuffer | ArrayBuffer;
-	options: JsonValue | undefined;
+	options: string;
 }
 
 interface Handlers {
@@ -48,7 +48,10 @@ type CompilerActorEvent = WriteEventMessage;
 
 type Outgoing = OutgoingMessage<Handlers, string> | CompilerActorEvent;
 
-class CompilerActor extends Actor<Handlers, string> implements Disposable {
+class CompilerActor<const TSchema extends OptionsSchema>
+	extends Actor<Handlers, string>
+	implements Disposable
+{
 	protected compiler: Compiler<Program> | null = null;
 	protected compilerCtx = createRecoverableContext(() => {
 		this.compiler = null;
@@ -61,9 +64,14 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 	});
 	protected runCtx = createRecoverableContext(() => withCancel(this.programCtx.ref));
 
-	constructor(connection: Connection<Incoming, Outgoing>, compilerFactory: RawCompilerFactory) {
+	constructor(
+		connection: Connection<Incoming, Outgoing>,
+		optionsSchema: TSchema,
+		compilerFactory: CompilerFactory<v.InferOutput<TSchema>>
+	) {
 		const handlers: Handlers = {
 			initialize: async ({ buffer, options }) => {
+				const parsedOptions = v.parse(optionsSchema, JSON.parse(options));
 				this.compiler = await compilerFactory(
 					this.compilerCtx.ref,
 					createStreamsClient(new SharedQueue(buffer), {
@@ -75,7 +83,7 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 							});
 						}
 					}),
-					options
+					parsedOptions
 				);
 			},
 			destroy: () => {
@@ -122,16 +130,22 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 	}
 }
 
-export type RawCompilerFactory = (
+export type CompilerFactory<O> = (
 	ctx: Context,
 	host: RuntimeHost,
-	options: JsonValue | undefined
+	options: O
 ) => Promise<Compiler<Program>>;
 
-export function startCompilerActor(ctx: Context, compilerFactory: RawCompilerFactory) {
+export type OptionsSchema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
+
+export function startCompilerActor<const TSchema extends OptionsSchema>(
+	ctx: Context,
+	optionsSchema: TSchema,
+	compilerFactory: CompilerFactory<v.InferOutput<TSchema>>
+) {
 	const connection = new WorkerConnection<Incoming, Outgoing>(self as unknown as Worker);
 	connection.start(ctx);
-	const actor = new CompilerActor(connection, compilerFactory);
+	const actor = new CompilerActor(connection, optionsSchema, compilerFactory);
 	ctx.onCancel(() => {
 		actor[Symbol.dispose]();
 	});
@@ -147,19 +161,17 @@ export interface RemoteCompilerFactoryOptions {
 	output: Writer;
 }
 
-export type RemoteCompilerFactory<Options extends JsonValue> = (
+export type RemoteCompilerFactory = (
 	ctx: Context,
 	host: RemoteCompilerFactoryOptions,
-	options?: Options
+	options: string
 ) => Promise<Compiler<Program>>;
 
-export function makeRemoteCompilerFactory<Options extends JsonValue>(
-	Worker: WorkerConstructor
-): RemoteCompilerFactory<Options> {
+export function makeRemoteCompilerFactory(Worker: WorkerConstructor): RemoteCompilerFactory {
 	return async (
 		ctx: Context,
 		{ input, output }: RemoteCompilerFactoryOptions,
-		options?: Options
+		options: string
 	): Promise<Compiler<Program>> => {
 		const worker = new Worker();
 		ctx.onCancel(() => {

@@ -1,4 +1,3 @@
-import type { EmptyOptions } from 'libs/compiler';
 import type { TestCase } from 'libs/testing';
 import type { RemoteTestCompilerFactory } from 'libs/testing/actor';
 
@@ -29,8 +28,7 @@ export const PROBLEM_CATEGORY_TO_LABEL: Record<ProblemCategory, () => string> = 
 
 export interface Runtime<I, O> {
 	code: string;
-	compilerOptions?: EmptyOptions;
-	factory: RemoteTestCompilerFactory<EmptyOptions, I, O>;
+	factory: RemoteTestCompilerFactory<I, O>;
 }
 
 export const EDITOR_MIN_WIDTH = 5;

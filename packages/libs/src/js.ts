@@ -8,6 +8,9 @@ const MODULE_EXTENSIONS = ['js', 'mjs'];
 
 const IMPORT_PATTERN = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])([^"']+)\2/g;
 
+const SCRIPT_MODULE_SYNTAX_PATTERN =
+	/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])([^"']+)\1|\bimport\s*\.\s*meta\b|\bexport\s+(?:default|const|let|var|function|class|async|\{|\*)/;
+
 function normalize(filename: string): string {
 	return filename.replace(new RegExp(`\\.(?:${MODULE_EXTENSIONS.join('|')})$`), '');
 }
@@ -40,6 +43,23 @@ function findEntryFile(filenames: string[], entry?: string): string {
 		if (filenames.includes(name)) return name;
 	}
 	return filenames[0];
+}
+
+export async function compileJsScript<M = unknown>(files: File[]): Promise<M> {
+	if (files.length === 0) {
+		throw new Error('No files to compile');
+	}
+	if (files.length > 1) {
+		throw new Error(`Script mode does not support multiple files; received ${files.length}`);
+	}
+	const source = files[0].content;
+	if (SCRIPT_MODULE_SYNTAX_PATTERN.test(source)) {
+		throw new Error('Script mode does not support imports or exports; use module mode instead');
+	}
+	// Classic scripts are evaluated in global scope.
+	// Returning the global object exposes top-level function and var declarations to tests.
+	(0, eval)(source);
+	return globalThis as unknown as M;
 }
 
 export async function compileJsFiles<M = unknown>(files: File[], entry?: string): Promise<M> {

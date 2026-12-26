@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./pyodide.wasm": "./dist/pyodide/pyodide.asm.wasm",
 		"./python-stdlib.zip": "./dist/pyodide/python_stdlib.zip"
@@ -25,5 +26,8 @@
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
 		"vite-plugin-static-copy": "catalog:"
+	},
+	"peerDependencies": {
+		"valibot": "catalog:"
 	}
 }

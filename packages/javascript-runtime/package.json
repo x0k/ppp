@@ -6,7 +6,8 @@
 	"author": "Krasilnikov Roman",
 	"type": "module",
 	"exports": {
-		".": "./dist/index.js"
+		".": "./dist/index.js",
+		"./options": "./dist/options.js"
 	},
 	"scripts": {
 		"build": "tsc",
@@ -16,5 +17,8 @@
 	},
 	"dependencies": {
 		"libs": "workspace:*"
+	},
+	"peerDependencies": {
+		"valibot": "catalog:"
 	}
 }

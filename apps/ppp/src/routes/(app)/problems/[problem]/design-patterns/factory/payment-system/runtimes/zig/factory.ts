@@ -1,17 +1,15 @@
-import type { EmptyOptions } from 'libs/compiler';
 import { makeRemoteTestCompilerFactory, type RemoteTestCompilerFactory } from 'libs/testing/actor';
 
 import Worker from '#lib/runtime/zig/test-worker.ts?worker';
 
-// Only type imports are allowed
-
-import type { ZigTestWorkerConfig } from '#lib/runtime/zig/test-worker.ts';
+import type { ZigTestWorkerConfig } from 'zig-runtime';
 
 import type { Input, Output } from '../../tests-data';
 import type { PaymentSystemType } from '../../reference';
 
-export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
-	makeRemoteTestCompilerFactory(Worker, (ctx, { zigTestCompilerFactory }: ZigTestWorkerConfig) => {
+export const factory: RemoteTestCompilerFactory<Input, Output> = makeRemoteTestCompilerFactory(
+	Worker,
+	(ctx, { zigTestCompilerFactory }: ZigTestWorkerConfig) => {
 		const ZIG_PAYMENT_SYSTEM_TYPES: Record<PaymentSystemType, string> = {
 			paypal: '.paypal',
 			webmoney: '.webmoney',
@@ -30,4 +28,5 @@ export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
 				return r;
 			}
 		);
-	});
+	}
+);

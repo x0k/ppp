@@ -1,6 +1,8 @@
 import type { Logger } from 'libs/logger';
 import type { Fetcher } from 'libs/fetch';
 
+import type { DotnetNullable, DotnetOptimization } from './options.js';
+
 export interface DotnetConfig {
 	mainAssemblyName: string;
 }
@@ -41,7 +43,15 @@ export interface CompilerModuleImports {
 export interface CompilerModuleExports {
 	Compiler: {
 		Init: (dllUrls: string[]) => Promise<number>;
-		Compile: (filenames: string[], code: string[]) => number;
+		Compile: (
+			filenames: string[],
+			code: string[],
+			optimization: DotnetOptimization,
+			allowUnsafe: boolean,
+			checkOverflow: boolean,
+			nullable: DotnetNullable,
+			warningsAsErrors: boolean
+		) => number;
 		Run: (typeFullName: string, methodName: string, args: string[]) => number;
 		GetResultAsString: () => string | null;
 		DisposeAssembly: () => void;

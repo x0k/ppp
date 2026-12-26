@@ -72,7 +72,14 @@ public partial class Compiler
 
   [JSExport]
   [RequiresUnreferencedCode("Calls System.AppDomain.Load(Byte[])")]
-  internal static int Compile(string[] filenames, string[] code)
+  internal static int Compile(
+      string[] filenames,
+      string[] code,
+      string optimization,
+      bool allowUnsafe,
+      bool checkOverflow,
+      string nullable,
+      bool warningsAsErrors)
   {
     if (references == null)
     {
@@ -84,6 +91,20 @@ public partial class Compiler
       Logger.Error("Filenames and sources counts do not match");
       return -1;
     }
+    OptimizationLevel optimizationLevel = optimization switch
+    {
+      "debug" => OptimizationLevel.Debug,
+      "release" => OptimizationLevel.Release,
+      _ => throw new ArgumentOutOfRangeException(nameof(optimization), optimization, "Unknown optimization level"),
+    };
+    NullableContextOptions nullableContextOptions = nullable switch
+    {
+      "disable" => NullableContextOptions.Disable,
+      "enable" => NullableContextOptions.Enable,
+      "warnings" => NullableContextOptions.Warnings,
+      "annotations" => NullableContextOptions.Annotations,
+      _ => throw new ArgumentOutOfRangeException(nameof(nullable), nullable, "Unknown nullable context"),
+    };
     SyntaxTree[] trees = new SyntaxTree[code.Length];
     for (int i = 0; i < code.Length; i++)
     {
@@ -103,9 +124,17 @@ public partial class Compiler
       }
       trees[i] = tree;
     }
-    var op = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary).
-        WithAssemblyIdentityComparer(DesktopAssemblyIdentityComparer.Default);
-    var compilation = CSharpCompilation.Create("assembly.compiler", trees, references, op);
+    CSharpCompilationOptions compilationOptions = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary).
+        WithAssemblyIdentityComparer(DesktopAssemblyIdentityComparer.Default).
+        WithOptimizationLevel(optimizationLevel).
+        WithAllowUnsafe(allowUnsafe).
+        WithOverflowChecks(checkOverflow).
+        WithNullableContextOptions(nullableContextOptions);
+    if (warningsAsErrors)
+    {
+      compilationOptions = compilationOptions.WithGeneralDiagnosticOption(ReportDiagnostic.Error);
+    }
+    var compilation = CSharpCompilation.Create("assembly.compiler", trees, references, compilationOptions);
 
     using MemoryStream stream = new();
     var result = compilation.Emit(stream, options: new EmitOptions());

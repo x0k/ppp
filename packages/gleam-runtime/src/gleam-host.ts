@@ -1,10 +1,4 @@
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -16,10 +10,9 @@ import { JsTestProgram } from 'javascript-runtime';
 
 import { GleamModuleCompiler } from './gleam-module-compiler.js';
 import { GleamProgram, type GleamModule } from './gleam-program.js';
+import type { GleamOptions } from './options.js';
 
-export type GleamOptions = EmptyOptions;
-
-export const gleamOptions: OptionsSpec<GleamOptions> = createEmptyOptionsSpec('Gleam');
+export type { GleamOptions } from './options.js';
 
 export interface GleamHostAssets {
 	compilerWasmUrl: string;
@@ -32,15 +25,17 @@ async function loadGleamCompiler(
 	ctx: Context,
 	streams: Streams,
 	logger: Logger,
-	assets: GleamHostAssets
+	assets: GleamHostAssets,
+	options: GleamOptions
 ): Promise<GleamModuleCompiler> {
-	const fetcher = await createFetch(
+	const fetcher = createFetch(
 		await cache('gleam-cache@', await hashString(assets.compilerWasmUrl))
 	);
 	const compiler = new GleamModuleCompiler(
 		streams.out,
 		assets.stdlibIndexUrl,
-		await WebAssembly.compileStreaming(fetcher(assets.compilerWasmUrl, { signal: ctx.signal }))
+		await WebAssembly.compileStreaming(fetcher(assets.compilerWasmUrl, { signal: ctx.signal })),
+		options
 	);
 	logger.info(`Loaded ${assets.compilerWasmUrl}`);
 	return compiler;
@@ -52,7 +47,8 @@ export class GleamTestCompilerFactory {
 
 	constructor(
 		protected readonly assets: GleamHostAssets,
-		protected readonly streams: Streams
+		protected readonly streams: Streams,
+		protected readonly options: GleamOptions
 	) {
 		this.logger = createLogger(streams.out);
 		this.patchedConsole = redirect(globalThis.console, this.logger);
@@ -67,14 +63,24 @@ export class GleamTestCompilerFactory {
 				return executeTest(m, input);
 			}
 		}
-		const compiler = await loadGleamCompiler(ctx, this.streams, this.logger, this.assets);
+		const compiler = await loadGleamCompiler(
+			ctx,
+			this.streams,
+			this.logger,
+			this.assets,
+			this.options
+		);
 		return {
 			compile: async (_, files) => {
 				if (files.length !== 1) {
 					throw new Error('Compilation of multiple files is not implemented');
 				}
 				const jsCode = compiler.compile(files[0].content);
-				return new TestProgram([{ filename: 'main', content: jsCode }], this.patchedConsole);
+				return new TestProgram(
+					[{ filename: 'main', content: jsCode }],
+					this.patchedConsole,
+					'module'
+				);
 			}
 		};
 	}
@@ -85,18 +91,16 @@ export interface GleamTestWorkerConfig {
 }
 
 export interface GleamHost {
-	readonly options: OptionsSpec<GleamOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<GleamOptions, Program>;
 	createTestConfig(host: Streams, options: GleamOptions): GleamTestWorkerConfig;
 }
 
 export function createGleamHost(assets: GleamHostAssets): GleamHost {
 	return {
-		options: gleamOptions,
-		async compilerFactory(ctx, host, _options) {
+		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
 			const patchedConsole = redirect(globalThis.console, logger);
-			const compiler = await loadGleamCompiler(ctx, host, logger, assets);
+			const compiler = await loadGleamCompiler(ctx, host, logger, assets, options);
 			return {
 				async compile(_, files) {
 					if (files.length !== 1) {
@@ -114,8 +118,8 @@ export function createGleamHost(assets: GleamHostAssets): GleamHost {
 				}
 			};
 		},
-		createTestConfig(host, _options) {
-			return { gleamTestCompilerFactory: new GleamTestCompilerFactory(assets, host) };
+		createTestConfig(host, options) {
+			return { gleamTestCompilerFactory: new GleamTestCompilerFactory(assets, host, options) };
 		}
 	};
 }

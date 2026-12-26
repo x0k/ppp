@@ -1,17 +1,15 @@
-import type { EmptyOptions } from 'libs/compiler';
 import { makeRemoteTestCompilerFactory, type RemoteTestCompilerFactory } from 'libs/testing/actor';
 
 import Worker from '#lib/runtime/cpp/test-worker.ts?worker';
 
-// Only type imports are allowed
-
-import type { CppTestWorkerConfig } from '#lib/runtime/cpp/test-worker.ts';
+import type { CppTestWorkerConfig } from 'cpp-runtime';
 
 import type { Input, Output } from '../../tests-data';
 import type { PaymentSystemType } from '../../reference';
 
-export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
-	makeRemoteTestCompilerFactory(Worker, (ctx, { cppTestCompilerFactory }: CppTestWorkerConfig) => {
+export const factory: RemoteTestCompilerFactory<Input, Output> = makeRemoteTestCompilerFactory(
+	Worker,
+	(ctx, { cppTestCompilerFactory }: CppTestWorkerConfig) => {
 		const CPP_PAYMENT_SYSTEM_TYPES: Record<PaymentSystemType, string> = {
 			paypal: 'SystemType::PayPal',
 			webmoney: 'SystemType::WebMoney',
@@ -29,4 +27,5 @@ export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
 				return r;
 			}
 		);
-	});
+	}
+);

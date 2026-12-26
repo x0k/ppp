@@ -3,10 +3,24 @@ import { loadPyodide, type PyodideInterface } from 'pyodide';
 import { inContext, type Context } from 'libs/context';
 import type { Streams } from 'libs/io';
 
+import type { PythonOptions } from './options.js';
+
+function pyArgs(options: PythonOptions): string[] {
+	const args: string[] = [];
+	if (options.optimization !== 'none') {
+		args.push(`-${options.optimization}`);
+	}
+	if (options.devMode) {
+		args.push('-X', 'dev');
+	}
+	return args;
+}
+
 export const pyRuntimeFactory = async (
 	ctx: Context,
 	streams: Streams,
-	indexUrl: string
+	indexUrl: string,
+	options: PythonOptions
 ): Promise<PyodideInterface> => {
 	// pyodide loads pyodide.asm.wasm/mjs, python_stdlib.zip and
 	// pyodide-lock.json relative to indexURL, which must point at a served
@@ -14,7 +28,8 @@ export const pyRuntimeFactory = async (
 	const pyodide = await inContext(
 		ctx,
 		loadPyodide({
-			indexURL: indexUrl
+			indexURL: indexUrl,
+			args: pyArgs(options)
 		})
 	);
 	pyodide.setStdin({

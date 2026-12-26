@@ -1,27 +1,23 @@
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Streams } from 'libs/io';
 import { createLogger, redirect } from 'libs/logger';
 import type { TestCompiler } from 'libs/testing';
 
 import { JsProgram } from './js-program.js';
 import { JsTestProgram } from './js-test-program.js';
+import type { JsOptions, JsSourceType } from './options.js';
 
-export type JsOptions = EmptyOptions;
-
-export const jsOptions: OptionsSpec<JsOptions> = createEmptyOptionsSpec('JavaScript');
+export type { JsOptions, JsSourceType } from './options.js';
 
 export type InvokeTestMethod<M, I, O> = (m: M, input: I) => Promise<O>;
 
 export class JsTestCompilerFactory {
 	protected readonly patchedConsole: Console;
 
-	constructor(streams: Streams) {
+	constructor(
+		streams: Streams,
+		protected readonly sourceType: JsSourceType
+	) {
 		this.patchedConsole = redirect(globalThis.console, createLogger(streams.out));
 	}
 
@@ -33,7 +29,7 @@ export class JsTestCompilerFactory {
 		}
 		return {
 			compile: async (_, files) => {
-				return new TestProgram(files, this.patchedConsole);
+				return new TestProgram(files, this.patchedConsole, this.sourceType);
 			}
 		};
 	}
@@ -44,24 +40,24 @@ export interface JsTestWorkerConfig {
 }
 
 export interface JsHost {
-	readonly options: OptionsSpec<JsOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<JsOptions, Program>;
 	createTestConfig(host: Streams, options: JsOptions): JsTestWorkerConfig;
 }
 
 export function createJsHost(): JsHost {
 	return {
-		options: jsOptions,
-		async compilerFactory(_ctx, host, _options) {
+		async compilerFactory(_ctx, host, options) {
 			const patchedConsole = redirect(globalThis.console, createLogger(host.out));
 			return {
 				async compile(_, files) {
-					return new JsProgram(files, patchedConsole);
+					return new JsProgram(files, patchedConsole, options.sourceType);
 				}
 			};
 		},
-		createTestConfig(host, _options) {
-			return { jsTestCompilerFactory: new JsTestCompilerFactory(host) };
+		createTestConfig(host, options) {
+			return {
+				jsTestCompilerFactory: new JsTestCompilerFactory(host, options.sourceType)
+			};
 		}
 	};
 }

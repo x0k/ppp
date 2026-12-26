@@ -2,6 +2,7 @@ import type { File } from 'libs/compiler';
 import { inContext, type Context } from 'libs/context';
 
 import { cppEntryFile, writeCppSources } from './cpp-files';
+import type { CppOptions } from './options.js';
 import { setUpSysroot } from './sysroot';
 import Clang from './vendor/clang.js';
 import LLD from './vendor/lld.js';
@@ -9,11 +10,6 @@ import LLD from './vendor/lld.js';
 // Adapted from browsercc (https://github.com/BertalanD/browsercc, MIT):
 // the clang driver is executed with `-###` to obtain the exact cc1 and
 // wasm-ld invocations, then both tools are run against the WASI sysroot.
-
-export interface CppCompilerOptions {
-	/** Additional driver flags, e.g. ['-std=c++20', '-O2'] */
-	flags?: string[];
-}
 
 interface Invocation {
 	cc1Args: string[];
@@ -29,9 +25,9 @@ export class CppCompiler {
 		protected readonly clangWasmBinary: ArrayBuffer,
 		protected readonly lldWasmBinary: ArrayBuffer,
 		protected readonly sysrootTar: ArrayBuffer,
-		options: CppCompilerOptions = {}
+		options: CppOptions
 	) {
-		this.flags = options.flags ?? ['-std=c++20', '-fno-exceptions'];
+		this.flags = [`-std=${options.standard}`, `-${options.optimization}`, '-fno-exceptions'];
 	}
 
 	async compile(ctx: Context, files: File[]): Promise<Uint8Array> {

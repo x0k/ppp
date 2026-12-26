@@ -1,10 +1,4 @@
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -19,10 +13,9 @@ import { makeGoExecutorFactory } from './go-executor-factory.js';
 import { GoProgram } from './go-program.js';
 import { GoTestProgram } from './go-test-program.js';
 import type { CompilerFactory as GoModuleCompilerFactory } from './model.js';
+import type { GoOptions } from './options.js';
 
-export type GoOptions = EmptyOptions;
-
-export const goOptions: OptionsSpec<GoOptions> = createEmptyOptionsSpec('Go');
+export type { GoOptions } from './options.js';
 
 export interface GoHostAssets {
 	compilerWasmUrl: string;
@@ -44,7 +37,8 @@ export class GoTestCompilerFactory {
 
 	constructor(
 		protected readonly assets: GoHostAssets,
-		protected readonly streams: Streams
+		protected readonly streams: Streams,
+		protected readonly options: GoOptions
 	) {
 		this.logger = createLogger(streams.out);
 	}
@@ -60,7 +54,7 @@ export class GoTestCompilerFactory {
 		}
 		const compilerModuleFactory = await loadGoCompiler(ctx, this.assets.compilerWasmUrl);
 		const goEvaluatorFactory = makeGoEvaluatorFactory<O>(
-			makeGoCompilerFactory(compilerModuleFactory)
+			makeGoCompilerFactory(compilerModuleFactory, this.options)
 		);
 		this.logger.info(`Loaded ${this.assets.compilerWasmUrl}`);
 		return {
@@ -76,18 +70,18 @@ export interface GoTestWorkerConfig {
 }
 
 export interface GoHost {
-	readonly options: OptionsSpec<GoOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<GoOptions, Program>;
 	createTestConfig(host: Streams, options: GoOptions): GoTestWorkerConfig;
 }
 
 export function createGoHost(assets: GoHostAssets): GoHost {
 	return {
-		options: goOptions,
-		async compilerFactory(ctx, host, _options) {
+		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
 			const compilerModuleFactory = await loadGoCompiler(ctx, assets.compilerWasmUrl);
-			const goExecutorFactory = makeGoExecutorFactory(makeGoCompilerFactory(compilerModuleFactory));
+			const goExecutorFactory = makeGoExecutorFactory(
+				makeGoCompilerFactory(compilerModuleFactory, options)
+			);
 			logger.info(`Loaded ${assets.compilerWasmUrl}`);
 			return {
 				async compile(ctx, files) {
@@ -95,8 +89,8 @@ export function createGoHost(assets: GoHostAssets): GoHost {
 				}
 			};
 		},
-		createTestConfig(host, _options) {
-			return { goTestCompilerFactory: new GoTestCompilerFactory(assets, host) };
+		createTestConfig(host, options) {
+			return { goTestCompilerFactory: new GoTestCompilerFactory(assets, host, options) };
 		}
 	};
 }

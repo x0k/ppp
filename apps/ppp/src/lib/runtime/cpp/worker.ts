@@ -1,8 +1,9 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
+import { optionsSchema } from 'cpp-runtime/options';
 
 import { cppHost } from './host';
 
-startCompilerActor(createContext(), (ctx, host, rawOptions) =>
-	cppHost.compilerFactory(ctx, host, cppHost.options.parse(rawOptions))
+startCompilerActor(createContext(), optionsSchema, (ctx, host, options) =>
+	cppHost.compilerFactory(ctx, host, options)
 );

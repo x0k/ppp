@@ -1,10 +1,4 @@
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
 import { inContext, type Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -12,13 +6,12 @@ import type { Streams } from 'libs/io';
 import { createLogger, type Logger } from 'libs/logger';
 import type { TestCompiler } from 'libs/testing';
 
+import type { RubyOptions } from './options.js';
 import { RubyProgram } from './ruby-program.js';
 import { RubyTestProgram } from './ruby-test-program.js';
 import { createRubyVM, rubyEntryFile, rubyFilePath } from './ruby-vm-factory.js';
 
-export type RubyOptions = EmptyOptions;
-
-export const rubyOptions: OptionsSpec<RubyOptions> = createEmptyOptionsSpec('Ruby');
+export type { RubyOptions } from './options.js';
 
 export interface RubyHostAssets {
 	rubyWasmUrl: string;
@@ -31,9 +24,7 @@ async function loadRubyWasmModule(
 	logger: Logger,
 	assets: RubyHostAssets
 ): Promise<WebAssembly.Module> {
-	const fetcher = await createFetch(
-		await cache('ruby-cache@', await hashString(assets.rubyWasmUrl))
-	);
+	const fetcher = createFetch(await cache('ruby-cache@', await hashString(assets.rubyWasmUrl)));
 	const rubyWasmModule = await WebAssembly.compileStreaming(
 		fetcher(assets.rubyWasmUrl, { signal: ctx.signal })
 	);
@@ -46,7 +37,8 @@ export class RubyTestCompilerFactory {
 
 	constructor(
 		protected readonly assets: RubyHostAssets,
-		protected readonly streams: Streams
+		protected readonly streams: Streams,
+		protected readonly options: RubyOptions
 	) {
 		this.logger = createLogger(streams.out);
 	}
@@ -63,7 +55,7 @@ export class RubyTestCompilerFactory {
 		const rubyWasmModule = await loadRubyWasmModule(ctx, this.logger, this.assets);
 		return {
 			compile: async (ctx, files) => {
-				const vm = await createRubyVM(ctx, this.streams, rubyWasmModule, files);
+				const vm = await createRubyVM(ctx, this.streams, rubyWasmModule, this.options, files);
 				const entry = rubyFilePath(rubyEntryFile(files));
 				// Load the entry from the VM filesystem instead of evaluating it
 				// inline, so require_relative works across the program files.
@@ -79,26 +71,24 @@ export interface RubyTestWorkerConfig {
 }
 
 export interface RubyHost {
-	readonly options: OptionsSpec<RubyOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<RubyOptions, Program>;
 	createTestConfig(host: Streams, options: RubyOptions): RubyTestWorkerConfig;
 }
 
 export function createRubyHost(assets: RubyHostAssets): RubyHost {
 	return {
-		options: rubyOptions,
-		async compilerFactory(ctx, host, _options) {
+		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
 			const rubyWasmModule = await loadRubyWasmModule(ctx, logger, assets);
 			return {
 				async compile(ctx, files) {
-					const vm = await createRubyVM(ctx, host, rubyWasmModule, files);
+					const vm = await createRubyVM(ctx, host, rubyWasmModule, options, files);
 					return new RubyProgram(files, vm);
 				}
 			};
 		},
-		createTestConfig(host, _options) {
-			return { rubyTestCompilerFactory: new RubyTestCompilerFactory(assets, host) };
+		createTestConfig(host, options) {
+			return { rubyTestCompilerFactory: new RubyTestCompilerFactory(assets, host, options) };
 		}
 	};
 }

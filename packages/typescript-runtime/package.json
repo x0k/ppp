@@ -7,6 +7,7 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./tsc.wasm": "./dist/tsc.wasm"
 	},
@@ -27,5 +28,8 @@
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
 		"vite-plugin-static-copy": "catalog:"
+	},
+	"peerDependencies": {
+		"valibot": "catalog:"
 	}
 }

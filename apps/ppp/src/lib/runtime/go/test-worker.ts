@@ -1,14 +1,9 @@
 import { createContext } from 'libs/context';
-import type { JsonValue } from 'libs/json';
 import { startTestCompilerActor } from 'libs/testing/actor';
-import type { GoTestWorkerConfig } from 'go-runtime';
+import { optionsSchema } from 'go-runtime/options';
 
 import { goHost } from './host';
 
-startTestCompilerActor<GoTestWorkerConfig, JsonValue, JsonValue>(
-	createContext(),
-	(ctx, host, universalFactory, rawOptions) =>
-		universalFactory(ctx, goHost.createTestConfig(host, goHost.options.parse(rawOptions)))
+startTestCompilerActor(createContext(), optionsSchema, (ctx, host, universalFactory, options) =>
+	universalFactory(ctx, goHost.createTestConfig(host, options))
 );
-
-export type { GoTestWorkerConfig };

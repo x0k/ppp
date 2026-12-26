@@ -27,9 +27,20 @@ await esbuild
 			bufferGlobal: 'browserfs/dist/shims/bufferGlobal.js',
 			bfsGlobal: 'browserfs'
 		},
-		external: ['libs/*']
+		external: ['libs/*', 'valibot']
 	})
 	.catch(() => process.exit(1));
+
+console.log('Build options bundle...');
+await esbuild.build({
+	outdir: 'dist',
+	entryPoints: ['src/options.ts'],
+	bundle: true,
+	sourcemap: 'external',
+	format: 'esm',
+	target: 'es2022',
+	external: ['libs/*', 'valibot']
+});
 
 console.log('Build version bundle...');
 await esbuild.build({

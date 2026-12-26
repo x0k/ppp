@@ -1,14 +1,9 @@
 import { createContext } from 'libs/context';
-import type { JsonValue } from 'libs/json';
 import { startTestCompilerActor } from 'libs/testing/actor';
-import type { RubyTestWorkerConfig } from 'ruby-runtime';
+import { optionsSchema } from 'ruby-runtime/options';
 
 import { rubyHost } from './host';
 
-startTestCompilerActor<RubyTestWorkerConfig, JsonValue, JsonValue>(
-	createContext(),
-	(ctx, host, universalFactory, rawOptions) =>
-		universalFactory(ctx, rubyHost.createTestConfig(host, rubyHost.options.parse(rawOptions)))
+startTestCompilerActor(createContext(), optionsSchema, (ctx, host, universalFactory, options) =>
+	universalFactory(ctx, rubyHost.createTestConfig(host, options))
 );
-
-export type { RubyTestWorkerConfig };

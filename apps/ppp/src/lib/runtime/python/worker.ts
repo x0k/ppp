@@ -1,8 +1,9 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
+import { optionsSchema } from 'python-runtime/options';
 
 import { pythonHost } from './host';
 
-startCompilerActor(createContext(), (ctx, host, rawOptions) =>
-	pythonHost.compilerFactory(ctx, host, pythonHost.options.parse(rawOptions))
+startCompilerActor(createContext(), optionsSchema, (ctx, host, options) =>
+	pythonHost.compilerFactory(ctx, host, options)
 );

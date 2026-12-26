@@ -1,17 +1,15 @@
-import type { EmptyOptions } from 'libs/compiler';
 import { makeRemoteTestCompilerFactory, type RemoteTestCompilerFactory } from 'libs/testing/actor';
 
 import Worker from '#lib/runtime/lua/test-worker.ts?worker';
 
-// Only type imports are allowed
-
-import type { LuaTestWorkerConfig } from '#lib/runtime/lua/test-worker.ts';
+import type { LuaTestWorkerConfig } from 'lua-runtime';
 
 import type { Input, Output } from '../../tests-data';
 import type { PaymentSystemType } from '../../reference';
 
-export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
-	makeRemoteTestCompilerFactory(Worker, (ctx, { luaTestCompilerFactory }: LuaTestWorkerConfig) => {
+export const factory: RemoteTestCompilerFactory<Input, Output> = makeRemoteTestCompilerFactory(
+	Worker,
+	(ctx, { luaTestCompilerFactory }: LuaTestWorkerConfig) => {
 		const LUA_PAYMENT_SYSTEM_TYPES: Record<PaymentSystemType, string> = {
 			paypal: "'paypal'",
 			webmoney: "'webmoney'",
@@ -29,4 +27,5 @@ export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
 				return r;
 			}
 		);
-	});
+	}
+);

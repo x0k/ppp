@@ -1,10 +1,4 @@
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -15,10 +9,9 @@ import type { TestCompiler } from 'libs/testing';
 import { LuaProgram } from './lua-program.js';
 import { luaRuntimeFactory, type LuaRuntime } from './lua-runtime-factory.js';
 import { LuaTestProgram } from './lua-test-program.js';
+import type { LuaOptions } from './options.js';
 
-export type LuaOptions = EmptyOptions;
-
-export const luaOptions: OptionsSpec<LuaOptions> = createEmptyOptionsSpec('Lua');
+export type { LuaOptions } from './options.js';
 
 export interface LuaHostAssets {
 	glueWasmUrl: string;
@@ -31,15 +24,14 @@ async function loadLuaRuntime(
 	ctx: Context,
 	logger: Logger,
 	streams: Streams,
-	assets: LuaHostAssets
+	assets: LuaHostAssets,
+	options: LuaOptions
 ): Promise<LuaRuntime> {
-	const fetcher = await createFetch(
-		await cache('lua-cache@', await hashString(assets.glueWasmUrl))
-	);
+	const fetcher = createFetch(await cache('lua-cache@', await hashString(assets.glueWasmUrl)));
 	const response = await fetcher(assets.glueWasmUrl, { signal: ctx.signal });
 	logger.info(`Loaded ${assets.glueWasmUrl}`);
 	const wasmUri = URL.createObjectURL(await response.blob());
-	return await luaRuntimeFactory(ctx, streams, wasmUri);
+	return await luaRuntimeFactory(ctx, streams, wasmUri, options);
 }
 
 export class LuaTestCompilerFactory {
@@ -47,7 +39,8 @@ export class LuaTestCompilerFactory {
 
 	constructor(
 		protected readonly assets: LuaHostAssets,
-		protected readonly streams: Streams
+		protected readonly streams: Streams,
+		protected readonly options: LuaOptions
 	) {
 		this.logger = createLogger(streams.out);
 	}
@@ -65,7 +58,7 @@ export class LuaTestCompilerFactory {
 				return transformResult(result);
 			}
 		}
-		const runtime = await loadLuaRuntime(ctx, this.logger, this.streams, this.assets);
+		const runtime = await loadLuaRuntime(ctx, this.logger, this.streams, this.assets, this.options);
 		return {
 			async compile(_, files) {
 				return new TestProgram(runtime.factory, runtime.engine, files);
@@ -79,25 +72,23 @@ export interface LuaTestWorkerConfig {
 }
 
 export interface LuaHost {
-	readonly options: OptionsSpec<LuaOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<LuaOptions, Program>;
 	createTestConfig(host: Streams, options: LuaOptions): LuaTestWorkerConfig;
 }
 
 export function createLuaHost(assets: LuaHostAssets): LuaHost {
 	return {
-		options: luaOptions,
-		async compilerFactory(ctx, host, _options) {
+		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
-			const runtime = await loadLuaRuntime(ctx, logger, host, assets);
+			const runtime = await loadLuaRuntime(ctx, logger, host, assets, options);
 			return {
 				async compile(_, files) {
 					return new LuaProgram(runtime.factory, runtime.engine, files);
 				}
 			};
 		},
-		createTestConfig(host, _options) {
-			return { luaTestCompilerFactory: new LuaTestCompilerFactory(assets, host) };
+		createTestConfig(host, options) {
+			return { luaTestCompilerFactory: new LuaTestCompilerFactory(assets, host, options) };
 		}
 	};
 }

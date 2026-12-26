@@ -1,10 +1,4 @@
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -18,10 +12,9 @@ import { JavaProgram } from './java-program.js';
 import { JavaTestProgram } from './java-test-program.js';
 import { util } from './jvm/index.js';
 import { makeJVMFactory, type JVMFactory } from './jvm-factory.js';
+import type { JavaOptions } from './options.js';
 
-export type JavaOptions = EmptyOptions;
-
-export const javaOptions: OptionsSpec<JavaOptions> = createEmptyOptionsSpec('Java');
+export type { JavaOptions } from './options.js';
 
 export interface JavaHostAssets {
 	libZipUrl: string;
@@ -29,10 +22,15 @@ export interface JavaHostAssets {
 
 const CLASSNAME = 'Program';
 
-async function loadJavaCompiler(ctx: Context, streams: Streams, assets: JavaHostAssets) {
-	const jvmFactory = makeJVMFactory(streams);
+async function loadJavaCompiler(
+	ctx: Context,
+	streams: Streams,
+	assets: JavaHostAssets,
+	options: JavaOptions
+) {
+	const jvmFactory = makeJVMFactory(streams, options);
 	const logger = createLogger(streams.out);
-	const fetcher = await createFetch(await cache('java-cache@', await hashString(assets.libZipUrl)));
+	const fetcher = createFetch(await cache('java-cache@', await hashString(assets.libZipUrl)));
 	const libZipData = await fetcher(assets.libZipUrl, {
 		signal: ctx.signal
 	}).then((response) => response.arrayBuffer());
@@ -55,14 +53,20 @@ export interface JavaTestOptions<I, O> {
 export class JavaTestCompilerFactory {
 	constructor(
 		protected readonly assets: JavaHostAssets,
-		protected readonly streams: Streams
+		protected readonly streams: Streams,
+		protected readonly options: JavaOptions
 	) {}
 
 	async create<I, O>(
 		ctx: Context,
 		{ className = 'Test', classDefinitions, mainMethodBody, nativesFactory }: JavaTestOptions<I, O>
 	): Promise<TestCompiler<I, O>> {
-		const { jvmFactory, compiler } = await loadJavaCompiler(ctx, this.streams, this.assets);
+		const { jvmFactory, compiler } = await loadJavaCompiler(
+			ctx,
+			this.streams,
+			this.assets,
+			this.options
+		);
 		class TestProgram extends JavaTestProgram<I, O> implements Disposable {
 			private output?: O;
 			private saveOutput(output: O) {
@@ -114,16 +118,14 @@ export interface JavaTestWorkerConfig {
 }
 
 export interface JavaHost {
-	readonly options: OptionsSpec<JavaOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<JavaOptions, Program>;
 	createTestConfig(host: Streams, options: JavaOptions): JavaTestWorkerConfig;
 }
 
 export function createJavaHost(assets: JavaHostAssets): JavaHost {
 	return {
-		options: javaOptions,
-		async compilerFactory(ctx, host, _options) {
-			const { jvmFactory, compiler } = await loadJavaCompiler(ctx, host, assets);
+		async compilerFactory(ctx, host, options) {
+			const { jvmFactory, compiler } = await loadJavaCompiler(ctx, host, assets, options);
 			return {
 				async compile(ctx, files) {
 					await compiler.compile(ctx, files);
@@ -131,9 +133,9 @@ export function createJavaHost(assets: JavaHostAssets): JavaHost {
 				}
 			};
 		},
-		createTestConfig(host, _options) {
+		createTestConfig(host, options) {
 			return {
-				javaTestCompilerFactory: new JavaTestCompilerFactory(assets, host),
+				javaTestCompilerFactory: new JavaTestCompilerFactory(assets, host, options),
 				util
 			};
 		}

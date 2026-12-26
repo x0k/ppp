@@ -9,7 +9,13 @@ import {
 import type { Streams } from 'libs/io';
 import { contents, dir, Stdin } from 'libs/wasi';
 
-export function createWASI(streams: Streams, libs: [string, ArrayBuffer][]): WASI {
+import type { RustOptions } from './options.js';
+
+export function createWASI(
+	streams: Streams,
+	libs: [string, ArrayBuffer][],
+	options: RustOptions
+): WASI {
 	const env: string[] = [];
 	const args = [
 		'miri',
@@ -19,13 +25,13 @@ export function createWASI(streams: Streams, libs: [string, ArrayBuffer][]): WAS
 		'--target',
 		'x86_64-unknown-linux-gnu',
 		// "-Zmir-opt-level=3",
-		'-Zmiri-ignore-leaks',
-		'-Zmiri-permissive-provenance',
+		...(options.ignoreLeaks ? ['-Zmiri-ignore-leaks'] : []),
+		...(options.permissiveProvenance ? ['-Zmiri-permissive-provenance'] : []),
 		'-Zmiri-preemption-rate=0',
-		'-Zmiri-disable-alignment-check',
-		'-Zmiri-disable-data-race-detector',
-		'-Zmiri-disable-stacked-borrows',
-		'-Zmiri-disable-validation',
+		...(options.alignmentCheck ? [] : ['-Zmiri-disable-alignment-check']),
+		...(options.dataRaceDetector ? [] : ['-Zmiri-disable-data-race-detector']),
+		...(options.stackedBorrows ? [] : ['-Zmiri-disable-stacked-borrows']),
+		...(options.validation ? [] : ['-Zmiri-disable-validation']),
 		'-Zmir-emit-retag=false',
 		'-Zmiri-disable-isolation',
 		'-Zmiri-panic-on-unsupported',

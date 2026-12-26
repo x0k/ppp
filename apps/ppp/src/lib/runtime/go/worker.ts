@@ -1,8 +1,9 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
+import { optionsSchema } from 'go-runtime/options';
 
 import { goHost } from './host';
 
-startCompilerActor(createContext(), (ctx, host, rawOptions) =>
-	goHost.compilerFactory(ctx, host, goHost.options.parse(rawOptions))
+startCompilerActor(createContext(), optionsSchema, (ctx, host, options) =>
+	goHost.compilerFactory(ctx, host, options)
 );

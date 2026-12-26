@@ -19,7 +19,8 @@ export default defineConfig({
 			// Could also be a dictionary or array of multiple entry points
 			entry: {
 				index: resolve(import.meta.dirname, 'src/index.ts'),
-				version: resolve(import.meta.dirname, 'src/version.ts')
+				version: resolve(import.meta.dirname, 'src/version.ts'),
+				options: resolve(import.meta.dirname, 'src/options.ts')
 			},
 			formats: ['es']
 			// name: "MyLib",
@@ -29,7 +30,7 @@ export default defineConfig({
 		rollupOptions: {
 			// make sure to externalize deps that shouldn't be bundled
 			// into your library
-			external: [/^libs\//],
+			external: ['valibot', /^libs\//],
 			output: {
 				// Provide global variables to use in the UMD build
 				// for externalized deps

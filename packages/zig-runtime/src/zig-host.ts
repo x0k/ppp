@@ -1,11 +1,5 @@
 import { untar } from '@andrewbranch/untar.js';
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -14,13 +8,12 @@ import { createLogger, type Logger } from 'libs/logger';
 import type { TestCompiler } from 'libs/testing';
 
 import { createCompilerWASI, createProgramWASI } from './create-wasi.js';
+import type { ZigOptions } from './options.js';
 import { ZigCompiler } from './zig-compiler.js';
 import { ZigProgram } from './zig-program.js';
 import { ZigTestProgram } from './zig-test-program.js';
 
-export type ZigOptions = EmptyOptions;
-
-export const zigOptions: OptionsSpec<ZigOptions> = createEmptyOptionsSpec('Zig');
+export type { ZigOptions } from './options.js';
 
 export interface ZigHostAssets {
 	zigWasmUrl: string;
@@ -40,7 +33,7 @@ async function loadZigCompiler(
 	compilerRtArrayBuffer: ArrayBuffer;
 	stdLibFiles: { filename: string; fileData: Uint8Array }[];
 }> {
-	const fetcher = await createFetch(
+	const fetcher = createFetch(
 		await cache(
 			'zig-cache@',
 			await hashString(`${assets.zigWasmUrl}|${assets.compilerRtUrl}|${assets.stdLibUrl}`)
@@ -76,7 +69,8 @@ export class ZigTestCompilerFactory {
 
 	constructor(
 		protected readonly assets: ZigHostAssets,
-		protected readonly streams: Streams
+		protected readonly streams: Streams,
+		protected readonly options: ZigOptions
 	) {
 		this.logger = createLogger(streams.out);
 	}
@@ -99,9 +93,13 @@ export class ZigTestCompilerFactory {
 			this.logger,
 			this.assets
 		);
-		const wasi = createCompilerWASI(this.streams, compilerRtArrayBuffer, stdLibFiles, [
-			'--export=_start'
-		]);
+		const wasi = createCompilerWASI(
+			this.streams,
+			compilerRtArrayBuffer,
+			stdLibFiles,
+			this.options,
+			['--export=_start']
+		);
 		return {
 			async compile(_, files) {
 				return new TestProgram(files, wasi, zigWasmModule, 'case_output');
@@ -115,22 +113,26 @@ export interface ZigTestWorkerConfig {
 }
 
 export interface ZigHost {
-	readonly options: OptionsSpec<ZigOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<ZigOptions, Program>;
 	createTestConfig(host: Streams, options: ZigOptions): ZigTestWorkerConfig;
 }
 
 export function createZigHost(assets: ZigHostAssets): ZigHost {
 	return {
-		options: zigOptions,
-		async compilerFactory(ctx, host, _options) {
+		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
 			const { zigWasmModule, compilerRtArrayBuffer, stdLibFiles } = await loadZigCompiler(
 				ctx,
 				logger,
 				assets
 			);
-			const compilerWasi = createCompilerWASI(host, compilerRtArrayBuffer, stdLibFiles);
+			const compilerWasi = createCompilerWASI(
+				host,
+				compilerRtArrayBuffer,
+				stdLibFiles,
+				options,
+				[]
+			);
 			const programWasi = createProgramWASI(host);
 			const compiler = new ZigCompiler(compilerWasi, zigWasmModule);
 			return {
@@ -145,8 +147,8 @@ export function createZigHost(assets: ZigHostAssets): ZigHost {
 				}
 			};
 		},
-		createTestConfig(host, _options) {
-			return { zigTestCompilerFactory: new ZigTestCompilerFactory(assets, host) };
+		createTestConfig(host, options) {
+			return { zigTestCompilerFactory: new ZigTestCompilerFactory(assets, host, options) };
 		}
 	};
 }

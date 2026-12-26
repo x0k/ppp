@@ -1,10 +1,4 @@
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -13,12 +7,11 @@ import { createLogger, type Logger } from 'libs/logger';
 import type { TestCompiler } from 'libs/testing';
 
 import { createWASI } from './create-wasi.js';
+import type { RustOptions } from './options.js';
 import { RustProgram } from './rust-program.js';
 import { RustTestProgram } from './rust-test-program.js';
 
-export type RustOptions = EmptyOptions;
-
-export const rustOptions: OptionsSpec<RustOptions> = createEmptyOptionsSpec('Rust');
+export type { RustOptions } from './options.js';
 
 export interface RustHostAssets {
 	miriWasmUrl: string;
@@ -34,7 +27,7 @@ async function loadRustCompiler(
 	assets: RustHostAssets
 ): Promise<{ miriModule: WebAssembly.Module; libs: [string, ArrayBuffer][] }> {
 	const cacheKey = `${assets.miriWasmUrl}|${Object.values(assets.libs).join('|')}`;
-	const fetcher = await createFetch(await cache('rust-cache@', await hashString(cacheKey)));
+	const fetcher = createFetch(await cache('rust-cache@', await hashString(cacheKey)));
 	const [miriModule, libs] = await Promise.all([
 		WebAssembly.compileStreaming(
 			fetcher(assets.miriWasmUrl, { signal: ctx.signal }).then((response) => {
@@ -61,7 +54,8 @@ export class RustTestCompilerFactory {
 
 	constructor(
 		protected readonly assets: RustHostAssets,
-		protected readonly streams: Streams
+		protected readonly streams: Streams,
+		protected readonly options: RustOptions
 	) {
 		this.logger = createLogger(streams.out);
 	}
@@ -80,7 +74,7 @@ export class RustTestCompilerFactory {
 			}
 		}
 		const { miriModule, libs } = await loadRustCompiler(ctx, this.logger, this.assets);
-		const wasi = createWASI(this.streams, libs);
+		const wasi = createWASI(this.streams, libs, this.options);
 		return {
 			async compile(_, files) {
 				return new TestProgram(files, wasi, miriModule, 'case_output');
@@ -94,26 +88,24 @@ export interface RustTestWorkerConfig {
 }
 
 export interface RustHost {
-	readonly options: OptionsSpec<RustOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<RustOptions, Program>;
 	createTestConfig(host: Streams, options: RustOptions): RustTestWorkerConfig;
 }
 
 export function createRustHost(assets: RustHostAssets): RustHost {
 	return {
-		options: rustOptions,
-		async compilerFactory(ctx, host, _options) {
+		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
 			const { miriModule, libs } = await loadRustCompiler(ctx, logger, assets);
-			const wasi = createWASI(host, libs);
+			const wasi = createWASI(host, libs, options);
 			return {
 				async compile(_, files) {
 					return new RustProgram(files, wasi, miriModule);
 				}
 			};
 		},
-		createTestConfig(host, _options) {
-			return { rustTestCompilerFactory: new RustTestCompilerFactory(assets, host) };
+		createTestConfig(host, options) {
+			return { rustTestCompilerFactory: new RustTestCompilerFactory(assets, host, options) };
 		}
 	};
 }

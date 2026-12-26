@@ -1,11 +1,4 @@
-import {
-	createEmptyOptionsSpec,
-	type EmptyOptions,
-	type File,
-	type OptionsSpec,
-	type Program,
-	type RuntimeCompilerFactory
-} from 'libs/compiler';
+import type { File, Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -15,11 +8,10 @@ import { createLogger, redirect, type Logger } from 'libs/logger';
 import type { TestCompiler } from 'libs/testing';
 import { JsProgram, JsTestProgram } from 'javascript-runtime';
 
+import type { TsOptions } from './options.js';
 import { TsModuleCompiler } from './ts-module-compiler.js';
 
-export type TsOptions = EmptyOptions;
-
-export const tsOptions: OptionsSpec<TsOptions> = createEmptyOptionsSpec('TypeScript');
+export type { TsOptions } from './options.js';
 
 export interface TsHostAssets {
 	tscWasmUrl: string;
@@ -40,10 +32,10 @@ async function loadTsModuleCompiler(
 	return compiler;
 }
 
-function compileFiles(compiler: TsModuleCompiler, files: File[]) {
+function compileFiles(compiler: TsModuleCompiler, files: File[], options: TsOptions) {
 	return files.map((file) => ({
 		filename: file.filename,
-		content: compiler.compile(file.content)
+		content: compiler.compile(file.content, options)
 	}));
 }
 
@@ -53,7 +45,8 @@ export class TsTestCompilerFactory {
 
 	constructor(
 		protected readonly assets: TsHostAssets,
-		protected readonly streams: Streams
+		protected readonly streams: Streams,
+		protected readonly options: TsOptions
 	) {
 		this.logger = createLogger(streams.out);
 		this.patchedConsole = redirect(globalThis.console, this.logger);
@@ -64,9 +57,10 @@ export class TsTestCompilerFactory {
 		invokeTestMethod: InvokeTestMethod<M, I, O>
 	): Promise<TestCompiler<I, O>> {
 		const compiler = await loadTsModuleCompiler(ctx, this.logger, this.assets);
+		const options = this.options;
 		class TestProgram extends JsTestProgram<M, I, O> {
 			protected override async compile(files: File[]): Promise<M> {
-				return await compileJsFiles<M>(compileFiles(compiler, files));
+				return await compileJsFiles<M>(compileFiles(compiler, files, options));
 			}
 			override async executeTest(m: M, input: I): Promise<O> {
 				return invokeTestMethod(m, input);
@@ -74,7 +68,7 @@ export class TsTestCompilerFactory {
 		}
 		return {
 			compile: async (_, files) => {
-				return new TestProgram(files, this.patchedConsole);
+				return new TestProgram(files, this.patchedConsole, 'module');
 			}
 		};
 	}
@@ -85,26 +79,24 @@ export interface TsTestWorkerConfig {
 }
 
 export interface TsHost {
-	readonly options: OptionsSpec<TsOptions>;
 	readonly compilerFactory: RuntimeCompilerFactory<TsOptions, Program>;
 	createTestConfig(host: Streams, options: TsOptions): TsTestWorkerConfig;
 }
 
 export function createTsHost(assets: TsHostAssets): TsHost {
 	return {
-		options: tsOptions,
-		async compilerFactory(ctx, host, _options) {
+		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
 			const patchedConsole = redirect(globalThis.console, logger);
 			const compiler = await loadTsModuleCompiler(ctx, logger, assets);
 			return {
 				async compile(_, files) {
-					return new JsProgram(compileFiles(compiler, files), patchedConsole);
+					return new JsProgram(compileFiles(compiler, files, options), patchedConsole, 'module');
 				}
 			};
 		},
-		createTestConfig(host, _options) {
-			return { tsTestCompilerFactory: new TsTestCompilerFactory(assets, host) };
+		createTestConfig(host, options) {
+			return { tsTestCompilerFactory: new TsTestCompilerFactory(assets, host, options) };
 		}
 	};
 }

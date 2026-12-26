@@ -22,6 +22,8 @@
 	import { MONACO_LANGUAGE_ID } from '#lib/monaco.ts';
 	import { createSyncStorage } from '#lib/storage.ts';
 	import { DESCRIPTIONS } from '#lib/runtime/test-descriptions.ts';
+	import CompilerOptionsSettings from '#lib/runtime/compiler-options.svelte';
+	import { createCompilerOptionsState } from '#lib/runtime/compiler-options-state.svelte.ts';
 	import Logo from '#lib/components/logo.svelte';
 	import Dropdown from '#lib/components/dropdown.svelte';
 	import ResizablePanel from '#lib/components/resizable-panel.svelte';
@@ -104,6 +106,13 @@
 	let contentStorage = $derived(
 		createSyncStorage(sessionStorage, `test-editor-content-${contentId}-${lang}`, runtime.code)
 	);
+	const compilerOptionsState = createCompilerOptionsState(
+		sessionStorage,
+		`test-editor-compiler-options-${untrack(() => contentId)}`
+	);
+	$effect(() => {
+		compilerOptionsState.save(lang);
+	});
 
 	const model = editor.createModel('');
 	$effect(() => {
@@ -211,6 +220,7 @@
 	$effect(() => () => compilerCtx[Symbol.dispose]());
 	$effect(() => {
 		inputMode;
+		compilerOptionsState.values[lang];
 		testCompilerFactory;
 		compilerCtx.cancel();
 		status = 'stopped';
@@ -231,7 +241,7 @@
 				testCompiler = await testCompilerFactory(
 					compilerCtx.ref,
 					{ input, output: terminal },
-					runtime.compilerOptions
+					JSON.stringify(compilerOptionsState.snapshot(lang))
 				);
 			}
 			const testProgram = await testCompiler.compile(programCtxWithTimeout, [
@@ -372,6 +382,12 @@
 							bind:value={executionTimeout}
 						/>
 						<Select bind:value={inputMode} title={m.input_mode()} options={INPUT_MODS} />
+						{#key lang}
+							<CompilerOptionsSettings
+								language={lang}
+								bind:value={compilerOptionsState.values[lang]}
+							/>
+						{/key}
 					</div>
 				</TabContent>
 			</div>

@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./glue.wasm": "./dist/lua/glue.wasm"
 	},
@@ -24,5 +25,8 @@
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
 		"vite-plugin-static-copy": "catalog:"
+	},
+	"peerDependencies": {
+		"valibot": "catalog:"
 	}
 }

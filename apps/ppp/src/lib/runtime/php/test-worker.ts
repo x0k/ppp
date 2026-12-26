@@ -1,14 +1,9 @@
 import { createContext } from 'libs/context';
-import type { JsonValue } from 'libs/json';
 import { startTestCompilerActor } from 'libs/testing/actor';
-import type { PhpTestWorkerConfig } from 'php-runtime';
+import { optionsSchema } from 'php-runtime/options';
 
 import { phpHost } from './host';
 
-startTestCompilerActor<PhpTestWorkerConfig, JsonValue, JsonValue>(
-	createContext(),
-	(ctx, host, universalFactory, rawOptions) =>
-		universalFactory(ctx, phpHost.createTestConfig(host, phpHost.options.parse(rawOptions)))
+startTestCompilerActor(createContext(), optionsSchema, (ctx, host, universalFactory, options) =>
+	universalFactory(ctx, phpHost.createTestConfig(host, options))
 );
-
-export type { PhpTestWorkerConfig };

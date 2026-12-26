@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./miri.wasm": "./dist/miri.wasm",
 		"./lib/*": "./dist/lib/*"
@@ -26,6 +27,7 @@
 		"vite-plugin-dts": "catalog:"
 	},
 	"peerDependencies": {
-		"@bjorn3/browser_wasi_shim": "^0.4.0"
+		"@bjorn3/browser_wasi_shim": "^0.4.0",
+		"valibot": "catalog:"
 	}
 }

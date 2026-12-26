@@ -1,14 +1,9 @@
 import { createContext } from 'libs/context';
-import type { JsonValue } from 'libs/json';
 import { startTestCompilerActor } from 'libs/testing/actor';
-import type { LuaTestWorkerConfig } from 'lua-runtime';
+import { optionsSchema } from 'lua-runtime/options';
 
 import { luaHost } from './host';
 
-startTestCompilerActor<LuaTestWorkerConfig, JsonValue, JsonValue>(
-	createContext(),
-	(ctx, host, universalFactory, rawOptions) =>
-		universalFactory(ctx, luaHost.createTestConfig(host, luaHost.options.parse(rawOptions)))
+startTestCompilerActor(createContext(), optionsSchema, (ctx, host, universalFactory, options) =>
+	universalFactory(ctx, luaHost.createTestConfig(host, options))
 );
-
-export type { LuaTestWorkerConfig };

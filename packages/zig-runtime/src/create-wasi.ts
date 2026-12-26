@@ -9,6 +9,8 @@ import {
 import type { Streams } from 'libs/io';
 import { Stdin } from 'libs/wasi';
 
+import type { ZigOptions } from './options.js';
+
 interface FileData {
 	path: string[];
 	data: Uint8Array;
@@ -61,7 +63,8 @@ export function createCompilerWASI(
 		filename: string;
 		fileData: Uint8Array;
 	}[],
-	extraArgs: string[] = []
+	options: ZigOptions,
+	extraArgs: string[]
 ) {
 	const files: FileData[] = [];
 	for (const f of stdLibFiles) {
@@ -85,7 +88,14 @@ export function createCompilerWASI(
 		new PreopenDirectory('/lib', convert(files).contents),
 		new PreopenDirectory('/cache', new Map())
 	];
-	return new WASI([...compilerArgs, ...extraArgs], compilerEnv, descriptors, { debug: false });
+	const args = [
+		...compilerArgs,
+		'-O',
+		options.optimization,
+		...(options.strip ? ['-fstrip'] : []),
+		...extraArgs
+	];
+	return new WASI(args, compilerEnv, descriptors, { debug: false });
 }
 
 const programArgs = ['main.wasm'];

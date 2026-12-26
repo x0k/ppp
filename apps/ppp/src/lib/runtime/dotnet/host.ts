@@ -90,19 +90,10 @@ const dotnetUrl = new URL(
 	globalThis.location.origin
 ).toString();
 
-export const LIBS = [
+const MINIMAL_LIBS = [
 	humanizerDllUrl,
 	microsoftBclAsyncInterfacesDllUrl,
 	microsoftCSharpDllUrl,
-	microsoftExtensionsCachingAbstractionsDllUrl,
-	microsoftExtensionsConfigurationAbstractionsDllUrl,
-	microsoftExtensionsDependencyInjectionAbstractionsDllUrl,
-	microsoftExtensionsDiagnosticsAbstractionsDllUrl,
-	microsoftExtensionsFileProvidersAbstractionsDllUrl,
-	microsoftExtensionsHostingAbstractionsDllUrl,
-	microsoftExtensionsLoggingAbstractionsDllUrl,
-	microsoftExtensionsOptionsDllUrl,
-	microsoftExtensionsPrimitivesDllUrl,
 	// microsoftCodeAnalysisCSharpWorkspacesDllUrl,
 	// microsoftCodeAnalysisCSharpDllUrl,
 	// microsoftCodeAnalysisVisualBasicWorkspacesDllUrl,
@@ -173,7 +164,6 @@ export const LIBS = [
 	// systemIoPipesDllUrl,
 	systemIoUnmanagedMemoryStreamDllUrl,
 	systemIoDllUrl,
-	systemLinqAsyncEnumerableDllUrl,
 	systemLinqExpressionsDllUrl,
 	systemLinqParallelDllUrl,
 	systemLinqQueryableDllUrl,
@@ -189,7 +179,6 @@ export const LIBS = [
 	systemNetPrimitivesDllUrl,
 	// systemNetQuicDllUrl,
 	systemNetRequestsDllUrl,
-	systemNetServerSentEventsDllUrl,
 	// systemNetSecurityDllUrl,
 	// systemNetServicePointDllUrl,
 	systemNetSocketsDllUrl,
@@ -257,7 +246,6 @@ export const LIBS = [
 	systemTextEncodingsWebDllUrl,
 	systemTextJsonDllUrl,
 	systemTextRegularExpressionsDllUrl,
-	systemThreadingAccessControlDllUrl,
 	// systemThreadingChannelsDllUrl,
 	// systemThreadingOverlappedDllUrl,
 	// systemThreadingTasksDataflowDllUrl,
@@ -291,4 +279,29 @@ export const LIBS = [
 	netstandardDllUrl
 ];
 
-export const dotnetHost = createDotnetHost({ dotnetUrl, libs: LIBS });
+const EXTRA_LIBS = [
+	microsoftExtensionsCachingAbstractionsDllUrl,
+	microsoftExtensionsConfigurationAbstractionsDllUrl,
+	microsoftExtensionsDependencyInjectionAbstractionsDllUrl,
+	microsoftExtensionsDiagnosticsAbstractionsDllUrl,
+	microsoftExtensionsFileProvidersAbstractionsDllUrl,
+	microsoftExtensionsHostingAbstractionsDllUrl,
+	microsoftExtensionsLoggingAbstractionsDllUrl,
+	microsoftExtensionsOptionsDllUrl,
+	microsoftExtensionsPrimitivesDllUrl,
+	systemLinqAsyncEnumerableDllUrl,
+	systemNetServerSentEventsDllUrl,
+	systemThreadingAccessControlDllUrl
+];
+
+const ALL_LIBS = [...MINIMAL_LIBS, ...EXTRA_LIBS];
+
+export const LIBS = ALL_LIBS;
+
+export const dotnetHost = createDotnetHost({
+	dotnetUrl,
+	libs: {
+		minimal: MINIMAL_LIBS,
+		all: ALL_LIBS
+	}
+});

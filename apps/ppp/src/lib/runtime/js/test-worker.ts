@@ -1,14 +1,9 @@
 import { createContext } from 'libs/context';
-import type { JsonValue } from 'libs/json';
 import { startTestCompilerActor } from 'libs/testing/actor';
-import type { JsTestWorkerConfig } from 'javascript-runtime';
+import { optionsSchema } from 'javascript-runtime/options';
 
 import { jsHost } from './host';
 
-startTestCompilerActor<JsTestWorkerConfig, JsonValue, JsonValue>(
-	createContext(),
-	(ctx, host, universalFactory, rawOptions) =>
-		universalFactory(ctx, jsHost.createTestConfig(host, jsHost.options.parse(rawOptions)))
+startTestCompilerActor(createContext(), optionsSchema, (ctx, host, universalFactory, options) =>
+	universalFactory(ctx, jsHost.createTestConfig(host, options))
 );
-
-export type { JsTestWorkerConfig };

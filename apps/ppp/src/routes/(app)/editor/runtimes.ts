@@ -1,4 +1,3 @@
-import type { EmptyOptions } from 'libs/compiler';
 import { makeRemoteCompilerFactory, type RemoteCompilerFactory } from 'libs/compiler/actor';
 
 import { Language } from '#lib/language.ts';
@@ -32,74 +31,60 @@ import luaProgram from './_program.lua?raw';
 
 interface Runtime {
 	initialValue: string;
-	compilerOptions?: EmptyOptions;
-	compilerFactory: RemoteCompilerFactory<EmptyOptions>;
+	compilerFactory: RemoteCompilerFactory;
 }
 
 export const RUNTIMES: Record<Language, Runtime> = {
 	[Language.JavaScript]: {
 		initialValue: jsProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(JsWorker)
+		compilerFactory: makeRemoteCompilerFactory(JsWorker)
 	},
 	[Language.TypeScript]: {
 		initialValue: tsProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(TsWorker)
+		compilerFactory: makeRemoteCompilerFactory(TsWorker)
 	},
 	[Language.Python]: {
 		initialValue: pythonProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(PythonWorker)
+		compilerFactory: makeRemoteCompilerFactory(PythonWorker)
 	},
 	[Language.PHP]: {
 		initialValue: phpProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(PhpWorker)
+		compilerFactory: makeRemoteCompilerFactory(PhpWorker)
 	},
 	[Language.Go]: {
 		initialValue: goProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(GoWorker)
+		compilerFactory: makeRemoteCompilerFactory(GoWorker)
 	},
 	[Language.Rust]: {
 		initialValue: rustProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(RustWorker)
+		compilerFactory: makeRemoteCompilerFactory(RustWorker)
 	},
 	[Language.Gleam]: {
 		initialValue: gleamProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(GleamWorker)
+		compilerFactory: makeRemoteCompilerFactory(GleamWorker)
 	},
 	[Language.CSharp]: {
 		initialValue: csProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(DotnetWorker)
+		compilerFactory: makeRemoteCompilerFactory(DotnetWorker)
 	},
 	[Language.Java]: {
 		initialValue: javaProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(JavaWorker)
+		compilerFactory: makeRemoteCompilerFactory(JavaWorker)
 	},
 	[Language.Ruby]: {
 		initialValue: rubyProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(RubyWorker)
+		compilerFactory: makeRemoteCompilerFactory(RubyWorker)
 	},
 	[Language.Zig]: {
 		initialValue: zigProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(ZigWorker)
+		compilerFactory: makeRemoteCompilerFactory(ZigWorker)
 	},
 	[Language.Cpp]: {
 		initialValue: cppProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(CppWorker)
+		compilerFactory: makeRemoteCompilerFactory(CppWorker)
 	},
 	[Language.Lua]: {
 		initialValue: luaProgram,
-		compilerOptions: {},
-		compilerFactory: makeRemoteCompilerFactory<EmptyOptions>(LuaWorker)
+		compilerFactory: makeRemoteCompilerFactory(LuaWorker)
 	}
 };

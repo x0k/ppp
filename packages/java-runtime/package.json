@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./doppio.zip": "./dist/doppio/doppio.zip"
 	},
@@ -22,5 +23,8 @@
 	},
 	"devDependencies": {
 		"esbuild": "~0.28.2"
+	},
+	"peerDependencies": {
+		"valibot": "catalog:"
 	}
 }

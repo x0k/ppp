@@ -36,10 +36,12 @@
 	"devDependencies": {
 		"@bjorn3/browser_wasi_shim": "catalog:",
 		"@types/node": "^26.6.12",
+		"valibot": "catalog:",
 		"vite": "catalog:",
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"@bjorn3/browser_wasi_shim": "^0.4.0"
+		"@bjorn3/browser_wasi_shim": "^0.4.0",
+		"valibot": "catalog:"
 	}
 }

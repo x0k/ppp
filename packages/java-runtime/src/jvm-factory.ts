@@ -4,19 +4,23 @@ import type { Streams } from 'libs/io';
 import { patch } from 'libs/patcher';
 
 import { createJVM, JVM } from './jvm';
+import type { JavaOptions } from './options.js';
 import { process } from './process.js';
 
 const { Buffer } = BrowserFS.BFSRequire('buffer');
 
 export type JVMFactory = (ctx: Context) => Promise<JVM>;
 
-export function makeJVMFactory(streams: Streams): JVMFactory {
+export function makeJVMFactory(streams: Streams, options: JavaOptions): JVMFactory {
 	return async (ctx) => {
 		const jvm = await inContext(
 			ctx,
 			createJVM({
 				doppioHomePath: '/sys',
-				classpath: ['/home', '/sys/classes']
+				classpath: ['/home', '/sys/classes'],
+				enableAssertions: options.enableAssertions,
+				enableSystemAssertions: options.enableSystemAssertions,
+				intMode: options.intMode
 			})
 		);
 		const onStdout = (data: Uint8Array) => streams.out.write(data);

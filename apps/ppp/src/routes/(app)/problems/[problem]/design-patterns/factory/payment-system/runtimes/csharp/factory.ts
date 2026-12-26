@@ -1,19 +1,15 @@
-import type { EmptyOptions } from 'libs/compiler';
 import { makeRemoteTestCompilerFactory, type RemoteTestCompilerFactory } from 'libs/testing/actor';
 
 import Worker from '#lib/runtime/dotnet/test-worker.ts?worker';
 
-// Only type imports are allowed
-
-import type { DotnetTestWorkerConfig } from '#lib/runtime/dotnet/test-worker.ts';
+import type { DotnetTestWorkerConfig } from 'dotnet-runtime';
 
 import type { Input, Output } from '../../tests-data';
 
-export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
-	makeRemoteTestCompilerFactory(
-		Worker,
-		(ctx, { dotnetTestCompilerFactory, makeExecutionCode }: DotnetTestWorkerConfig) => {
-			const definitions = `struct Args {
+export const factory: RemoteTestCompilerFactory<Input, Output> = makeRemoteTestCompilerFactory(
+	Worker,
+	(ctx, { dotnetTestCompilerFactory, makeExecutionCode }: DotnetTestWorkerConfig) => {
+		const definitions = `struct Args {
   [JsonPropertyName("base")]
   public int Base { get; set; }
   [JsonPropertyName("amount")]
@@ -22,7 +18,7 @@ export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
   [JsonPropertyName("paymentSystem")]
   public string SystemType { get; set; }
 }`;
-			const executionCode = `var args = JsonSerializer.Deserialize<Args>(jsonArguments);
+		const executionCode = `var args = JsonSerializer.Deserialize<Args>(jsonArguments);
 var type = args.SystemType switch {
   "paypal" => SystemType.PayPal,
   "webmoney" => SystemType.WebMoney,
@@ -32,11 +28,11 @@ var type = args.SystemType switch {
 var result = Solution.Payment(type, args.Base, args.Amount);
 
 `;
-			return dotnetTestCompilerFactory.create(ctx, {
-				executionCode: makeExecutionCode({
-					additionalDefinitions: definitions,
-					executionCode
-				})
-			});
-		}
-	);
+		return dotnetTestCompilerFactory.create(ctx, {
+			executionCode: makeExecutionCode({
+				additionalDefinitions: definitions,
+				executionCode
+			})
+		});
+	}
+);

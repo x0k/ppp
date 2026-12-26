@@ -30,15 +30,19 @@ func New(
 	stdin io.Reader,
 	stdout io.Writer,
 	stderr io.Writer,
+	budget int64,
+	maxMemoryMb int64,
 ) (*Compiler, error) {
 	// yaegi v2 does not expose a way to replace the standard input of the
 	// interpreter yet. Keep the parameter to preserve the compiler API.
 	_ = stdin
 	session, err := vm.NewSession(vm.Options{
-		Stdout:   stdout,
-		Stderr:   stderr,
-		PrintOut: stdout,
-		Cancel:   true,
+		Stdout:    stdout,
+		Stderr:    stderr,
+		PrintOut:  stdout,
+		Cancel:    true,
+		Budget:    budget,
+		MaxMemory: maxMemoryMb << 20,
 	})
 	if err != nil {
 		return nil, err

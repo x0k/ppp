@@ -1,8 +1,9 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
+import { optionsSchema } from 'javascript-runtime/options';
 
 import { jsHost } from './host';
 
-startCompilerActor(createContext(), (ctx, host, rawOptions) =>
-	jsHost.compilerFactory(ctx, host, jsHost.options.parse(rawOptions))
+startCompilerActor(createContext(), optionsSchema, (ctx, host, options) =>
+	jsHost.compilerFactory(ctx, host, options)
 );

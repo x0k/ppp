@@ -4,6 +4,8 @@ import type { LuaEngine } from 'wasmoon';
 import { inContext, type Context } from 'libs/context';
 import type { Streams } from 'libs/io';
 
+import type { LuaOptions } from './options.js';
+
 class LuaStdin {
 	private buffer = '';
 	private eof = false;
@@ -106,10 +108,19 @@ export interface LuaRuntime {
 export const luaRuntimeFactory = async (
 	ctx: Context,
 	streams: Streams,
-	wasmUri: string
+	wasmUri: string,
+	options: LuaOptions
 ): Promise<LuaRuntime> => {
 	const factory = new LuaFactory(wasmUri);
-	const engine = await inContext(ctx, factory.createEngine());
+	const engine = await inContext(
+		ctx,
+		factory.createEngine({
+			openStandardLibs: options.openStandardLibs,
+			enableProxy: options.enableProxy,
+			traceAllocations: options.traceAllocations,
+			...(options.functionTimeout > 0 ? { functionTimeout: options.functionTimeout } : {})
+		})
+	);
 
 	const encoder = new TextEncoder();
 	engine.global.set('print', (...args: unknown[]) => {
@@ -123,7 +134,9 @@ export const luaRuntimeFactory = async (
 	engine.global.set('__read_all', () => stdin.readAll());
 	engine.global.set('__read_number', () => stdin.readNumber());
 
-	await engine.doString(STDIO_PREAMBLE);
+	if (options.openStandardLibs) {
+		await engine.doString(STDIO_PREAMBLE);
+	}
 	return { factory, engine };
 };
 

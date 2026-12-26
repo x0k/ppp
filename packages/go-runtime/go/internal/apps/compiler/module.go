@@ -60,6 +60,8 @@ func New(jsConfig js.Value) js_adapters.Result {
 			js_adapters.NewReader(*cfg.Stdin.Read),
 			js_adapters.NewWriter(*cfg.Stdout.Write),
 			js_adapters.NewWriter(*cfg.Stderr.Write),
+			cfg.Budget,
+			cfg.MaxMemoryMb,
 		)
 		if err != nil {
 			return js_adapters.ResolveErr(err)
@@ -82,6 +84,8 @@ func New(jsConfig js.Value) js_adapters.Result {
 			js_adapters.NewReader(*cfg.Stdin.Read),
 			js_adapters.NewWriter(*cfg.Stdout.Write),
 			js_adapters.NewWriter(*cfg.Stderr.Write),
+			cfg.Budget,
+			cfg.MaxMemoryMb,
 		)
 		if err != nil {
 			return js_adapters.ResolveErr(err)

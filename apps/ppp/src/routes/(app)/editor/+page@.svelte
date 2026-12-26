@@ -15,6 +15,8 @@
 	import { createSyncStorage } from '#lib/storage.ts';
 	import { MONACO_LANGUAGE_ID } from '#lib/monaco.ts';
 	import { DESCRIPTIONS } from '#lib/runtime/descriptions.ts';
+	import CompilerOptionsSettings from '#lib/runtime/compiler-options.svelte';
+	import { createCompilerOptionsState } from '#lib/runtime/compiler-options-state.svelte.ts';
 	import Dropdown from '#lib/components/dropdown.svelte';
 	import {
 		Editor,
@@ -58,6 +60,10 @@
 	let contentStorage = $derived(
 		createSyncStorage(sessionStorage, `editor-content-${lang}`, runtime.initialValue)
 	);
+	const compilerOptionsState = createCompilerOptionsState(localStorage, 'editor-compiler-options');
+	$effect(() => {
+		compilerOptionsState.save(lang);
+	});
 
 	const model = editor.createModel('');
 	$effect(() => {
@@ -127,6 +133,7 @@
 	$effect(() => () => compilerCtx[Symbol.dispose]());
 	$effect(() => {
 		inputMode;
+		compilerOptionsState.values[lang];
 		compilerFactory;
 		compilerCtx.cancel();
 		status = 'stopped';
@@ -150,7 +157,7 @@
 				compiler = await compilerFactory(
 					compilerCtx.ref,
 					{ input, output: terminal },
-					runtime.compilerOptions
+					JSON.stringify(compilerOptionsState.snapshot(lang))
 				);
 			}
 			const program = await compiler.compile(programCtxWithTimeout, [
@@ -224,6 +231,12 @@
 							bind:value={executionTimeout}
 						/>
 						<Select bind:value={inputMode} title={m.input_mode()} options={INPUT_MODS} />
+						{#key lang}
+							<CompilerOptionsSettings
+								language={lang}
+								bind:value={compilerOptionsState.values[lang]}
+							/>
+						{/key}
 					</div>
 				</TabContent>
 			</div>

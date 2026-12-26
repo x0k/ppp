@@ -11,6 +11,7 @@ import {
 	pop_warning
 } from './vendor/compiler/gleam_wasm.js';
 import stdlib from './vendor/stdlib/stdlib.js';
+import type { GleamOptions } from './options.js';
 
 export class GleamModuleCompiler {
 	protected lastProjectId = 0;
@@ -18,10 +19,11 @@ export class GleamModuleCompiler {
 	constructor(
 		protected readonly writer: Writer,
 		protected readonly precompiledStdlibIndexUrl: string,
-		compilerModule: WebAssembly.Module
+		compilerModule: WebAssembly.Module,
+		protected readonly options: GleamOptions
 	) {
 		initSync({ module: compilerModule });
-		initialise_panic_hook(false);
+		initialise_panic_hook(options.debugPanics);
 	}
 
 	compile(gleamCode: string) {
@@ -38,7 +40,9 @@ export class GleamModuleCompiler {
 			write_module(projectId, 'main', gleamCode);
 			// reset_warnings(projectId); // Performed automatically
 			compile_package(projectId, 'javascript');
-			this.printWarnings(projectId);
+			if (this.options.warnings) {
+				this.printWarnings(projectId);
+			}
 			const jsCode = read_compiled_javascript(projectId, 'main');
 			if (jsCode === undefined) {
 				throw new Error('Failed to compile Gleam code');

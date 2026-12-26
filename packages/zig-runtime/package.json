@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./zig.wasm": "./dist/zig/bin/zig.wasm",
 		"./lib/*": "./dist/zig/*"
@@ -28,6 +29,7 @@
 		"vite-plugin-dts": "catalog:"
 	},
 	"peerDependencies": {
-		"@bjorn3/browser_wasi_shim": "^0.4.0"
+		"@bjorn3/browser_wasi_shim": "^0.4.0",
+		"valibot": "catalog:"
 	}
 }
