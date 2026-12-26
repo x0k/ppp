@@ -28,7 +28,7 @@ export const factory: TestCompilerFactory<RemoteCompilerFactoryOptions, Input, O
 var type = args.SystemType switch {
   "paypal" => SystemType.PayPal,
   "webmoney" => SystemType.WebMoney,
-  "catbank" => SystemType.CatBank,
+  "cat-bank" => SystemType.CatBank,
   _ => throw new System.Exception("Unknown payment type")
 };
 var result = Solution.Payment(type, args.Base, args.Amount);

@@ -57,7 +57,9 @@ export default defineConfig(
 		rules: {
 			// bare reads of reactive variables inside $effect are the idiomatic
 			// Svelte 5 way of declaring dependencies
-			'@typescript-eslint/no-unused-expressions': 'off'
+			'@typescript-eslint/no-unused-expressions': 'off',
+			// links are localized with paraglide's localizeHref, which wraps resolve()
+			'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }]
 		}
 	},
 	{

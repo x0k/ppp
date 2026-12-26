@@ -1,7 +1,10 @@
 package main
 
 import (
-	"github.com/traefik/yaegi/interp"
+	"context"
+	"fmt"
+
+	"github.com/traefik/yaegi/v2/vm"
 )
 
 const src = `package foo
@@ -10,21 +13,29 @@ func Test() string {
 }`
 
 func main() {
-	i := interp.New(interp.Options{})
-
-	_, err := i.Eval(src)
+	s, err := vm.NewSession(vm.Options{})
 	if err != nil {
 		panic(err)
 	}
 
-	v, err := i.Eval("foo.Test()")
+	if _, err := s.Eval(context.Background(), src); err != nil {
+		panic(err)
+	}
+
+	res, err := s.Eval(context.Background(), "Test()")
 	if err != nil {
 		panic(err)
 	}
-	println(v.Kind().String())
-	if str, ok := v.Interface().(string); ok {
-		println(str)
-	} else {
+	if len(res) != 1 {
+		panic(fmt.Sprintf("expected 1 result, got %d", len(res)))
+	}
+	v, err := res[0].Interface()
+	if err != nil {
+		panic(err)
+	}
+	str, ok := v.(string)
+	if !ok {
 		panic("not a string")
 	}
+	fmt.Println(str)
 }

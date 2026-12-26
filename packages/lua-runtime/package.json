@@ -19,6 +19,8 @@
 		"wasmoon": "1.16.0"
 	},
 	"devDependencies": {
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"typescript": "^6.0.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
 		"vite-plugin-static-copy": "catalog:"

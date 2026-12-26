@@ -11,7 +11,7 @@ pkgs-unstable.stdenv.mkDerivation {
 
   outputHashMode = "recursive";
   outputHashAlgo = "sha256";
-  outputHash = "sha256-k9ws/yM0RQj549869v6ddk5T9UyFGyvWwXa0uBZRjFQ=";
+  outputHash = "sha256-L8QPjm0O+qRP3gq4WVRunvSK6KcGfE121tXQOD2c+i4=";
 
   buildPhase = ''
     set -euo pipefail

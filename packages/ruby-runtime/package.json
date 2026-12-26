@@ -21,6 +21,8 @@
 	"devDependencies": {
 		"@bjorn3/browser_wasi_shim": "catalog:",
 		"@ruby/4.0-wasm-wasi": "2.10.1",
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"typescript": "^6.0.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
 		"vite-plugin-static-copy": "catalog:"

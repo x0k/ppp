@@ -7,11 +7,16 @@ pkgs.stdenv.mkDerivation {
   nativeBuildInputs = [
     pkgs-unstable.gleam
     pkgs.nodejs_24
+    pkgs.cacert
   ];
+
+  # Gleam's HTTP client has no built-in CA roots; without this, `gleam deps
+  # download` fails in the sandbox with an opaque "builder error".
+  SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-certificates.crt";
 
   outputHashMode = "recursive";
   outputHashAlgo = "sha256";
-  outputHash = "sha256-qWvP8wXf7/NEqqZb4sni0II42WDsuPEyueN2ZAI0yu8=";
+  outputHash = "sha256-EBbbx/DWNouLPKBlzGhDrE6tR8bXKhVXz+nf5FEaKCk=";
 
   buildPhase = ''
     set -euo pipefail

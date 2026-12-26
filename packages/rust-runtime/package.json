@@ -20,6 +20,8 @@
 	},
 	"devDependencies": {
 		"@bjorn3/browser_wasi_shim": "catalog:",
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"typescript": "^6.0.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:"
 	},

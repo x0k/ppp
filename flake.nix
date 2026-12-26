@@ -1,8 +1,15 @@
 {
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-25.11";
+    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs?ref=nixos-unstable";
     nixpkgs2111.url = "github:NixOS/nixpkgs/nixos-21.11";
+    playwright = {
+      url = "github:pietdevries94/playwright-web-flake/1.66.1";
+      # Build the browsers against this repo's nixpkgs (26.11) so their
+      # interpreter/glibc matches the rest of the shell. Without this the
+      # pinned flake's older unstable glibc mismatches newer system libs.
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     mk.url = "github:x0k/mk";
   };
   outputs =
@@ -12,9 +19,11 @@
       nixpkgs-unstable,
       nixpkgs2111,
       mk,
+      playwright,
     }:
     let
       system = "x86_64-linux";
+      playwrightBrowsers = playwright.packages.${system}.playwright-driver.browsers;
       pkgs = import nixpkgs {
         inherit system;
         config = {
@@ -39,7 +48,8 @@
         };
         gleam-compiler = import ./packages/gleam-runtime/gleam-compiler.nix {
           inherit pkgs;
-          version = "1.16.0";
+          # Keep in sync with pkgs-unstable.gleam used to build the stdlib.
+          version = "1.19.2";
         };
         gleam-stdlib = import ./packages/gleam-runtime/gleamstd/gleam-stdlib.nix {
           inherit pkgs pkgs-unstable;
@@ -67,6 +77,9 @@
           #   openssl
           #   glibc
           # ];
+          nativeBuildInputs = [
+            playwrightBrowsers
+          ];
           buildInputs = [
             mk.packages.${system}.default
             pkgs.zip
@@ -74,14 +87,20 @@
             pkgs.nodejs_24
             pkgs.bun
             pkgs.pnpm
-            pkgs.go_1_24
+            pkgs.go
             pkgs-unstable.gleam
             pkgs.python315
-            pkgs.dotnet-sdk_10
+            pkgs.dotnet-sdk_11
             pkgs-unstable.binaryen
             pkgs-unstable.zig
           ];
           shellHook = ''
+            export PLAYWRIGHT_BROWSERS_PATH=${playwrightBrowsers}
+            # Playwright browsers are fully patchelfed against this shell's
+            # closures; an inherited LD_LIBRARY_PATH (e.g. from the desktop
+            # session or stdenv) would shadow their libraries with
+            # incompatible ones and break chromium launches.
+            unset LD_LIBRARY_PATH
             source <(COMPLETE=bash mk)
           '';
         };

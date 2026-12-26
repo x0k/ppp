@@ -132,6 +132,64 @@ func TestPrepareMultiFileEvalSnippet(t *testing.T) {
 	}
 }
 
+func TestPreparePackageQualifiedEval(t *testing.T) {
+	c, out := newCompilerOut(t)
+	p, err := c.Prepare(context.Background(), sources(`package solution
+
+import (
+	"fmt"
+	str "strings"
+	sl "slices"
+)
+
+type SystemType int
+
+func Payment(tp SystemType, base int, amount int) int {
+	_ = sl.Clone([]int{})
+	fmt.Println(str.ToUpper("pay"))
+	return base + amount
+}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := p.Eval(
+		context.Background(),
+		`solution.Payment(solution.SystemType(1), 2, 3)`,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Int() != 5 {
+		t.Fatalf("unexpected result: %v", v)
+	}
+	if !strings.Contains(out.String(), "PAY") {
+		t.Fatalf("unexpected output: %q", out.String())
+	}
+}
+
+func TestCompileAliasedImportRunsMain(t *testing.T) {
+	c, out := newCompilerOut(t)
+	p, err := c.Compile(context.Background(), sources(`package main
+
+import (
+	"fmt"
+	str "strings"
+)
+
+func main() { fmt.Println(str.ToUpper("aliased")) }
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Exec(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "ALIASED") {
+		t.Fatalf("unexpected output: %q", out.String())
+	}
+}
+
 func TestPrepareSingleFile(t *testing.T) {
 	c, _ := newCompilerOut(t)
 	p, err := c.Prepare(context.Background(), sources(noMainSrc))

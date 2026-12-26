@@ -28,7 +28,7 @@
 	},
 	"devDependencies": {
 		"@bjorn3/browser_wasi_shim": "catalog:",
-		"@types/node": "^26.2.0",
+		"@types/node": "^26.6.12",
 		"vite": "catalog:",
 		"vitest": "catalog:"
 	},
