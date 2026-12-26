@@ -13,6 +13,7 @@
 	},
 	"scripts": {
 		"check": "tsc",
+		"test": "vitest run",
 		"build": "vite build",
 		"format": "oxfmt",
 		"format:check": "oxfmt --check ."
@@ -25,9 +26,12 @@
 	},
 	"devDependencies": {
 		"@typescript/native": "npm:typescript@^7.1.2",
+		"@vitest/browser-playwright": "catalog:",
+		"playwright": "catalog:",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
-		"vite-plugin-static-copy": "catalog:"
+		"vite-plugin-static-copy": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"valibot": "catalog:"

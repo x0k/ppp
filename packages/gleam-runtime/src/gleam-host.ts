@@ -10,6 +10,7 @@ import { JsTestProgram } from 'javascript-runtime';
 
 import { GleamModuleCompiler } from './gleam-module-compiler.js';
 import { GleamProgram, type GleamModule } from './gleam-program.js';
+import { GleamStdin, withGleamStdin } from './gleam-stdin.js';
 import type { GleamOptions } from './options.js';
 
 export type { GleamOptions } from './options.js';
@@ -58,7 +59,12 @@ export class GleamTestCompilerFactory {
 		ctx: Context,
 		executeTest: ExecuteTest<M, I, O>
 	): Promise<TestCompiler<I, O>> {
+		const stdin = new GleamStdin(this.streams.in);
 		class TestProgram extends JsTestProgram<M, I, O> {
+			override async run(ctx: Context, input: I): Promise<O> {
+				return await withGleamStdin(stdin, () => super.run(ctx, input));
+			}
+
 			override async executeTest(m: M, input: I): Promise<O> {
 				return executeTest(m, input);
 			}
@@ -100,6 +106,7 @@ export function createGleamHost(assets: GleamHostAssets): GleamHost {
 		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
 			const patchedConsole = redirect(globalThis.console, logger);
+			const stdin = new GleamStdin(host.in);
 			const compiler = await loadGleamCompiler(ctx, host, logger, assets, options);
 			return {
 				async compile(_, files) {
@@ -114,7 +121,7 @@ export function createGleamHost(assets: GleamHostAssets): GleamHost {
 					if (!('main' in jsModule) || typeof jsModule.main !== 'function') {
 						throw new Error('Main function is missing');
 					}
-					return new GleamProgram(jsModule as GleamModule, patchedConsole);
+					return new GleamProgram(jsModule as GleamModule, patchedConsole, stdin);
 				}
 			};
 		},

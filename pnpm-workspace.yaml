@@ -4,6 +4,8 @@ packages:
 
 catalog:
   '@bjorn3/browser_wasi_shim': ^0.4.2
+  '@vitest/browser-playwright': ^5.1.2
+  playwright: 1.66.1
   vite: ^8.4.6
   vite-plugin-dts: ^5.1.2
   vite-plugin-static-copy: ^4.1.1

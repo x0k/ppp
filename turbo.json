@@ -28,6 +28,11 @@
 		},
 		"format": {
 			"cache": false
+		},
+		"test": {
+			"dependsOn": ["build", "^build"],
+			"env": ["PLAYWRIGHT_BROWSERS_PATH"],
+			"outputs": []
 		}
 	}
 }

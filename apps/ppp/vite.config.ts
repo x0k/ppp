@@ -12,6 +12,11 @@ import { resolve } from 'path';
 
 const base = DEV ? undefined : process.env.BASE_PATH?.slice(1);
 
+const crossOriginIsolationHeaders = {
+	'Cross-Origin-Embedder-Policy': 'require-corp',
+	'Cross-Origin-Opener-Policy': 'same-origin'
+};
+
 export default defineConfig({
 	worker: {
 		format: 'es'
@@ -28,10 +33,7 @@ export default defineConfig({
 	},
 	// https://github.com/chaosprint/vite-plugin-cross-origin-isolation/issues/3#issuecomment-1126879870
 	server: {
-		headers: {
-			'Cross-Origin-Embedder-Policy': 'require-corp',
-			'Cross-Origin-Opener-Policy': 'same-origin'
-		}
+		headers: crossOriginIsolationHeaders
 	},
 	build: {
 		rollupOptions: {
@@ -40,6 +42,18 @@ export default defineConfig({
 	},
 	assetsInclude: ['**/*.wasm', '**/*.zip', '**/*.rlib', '**/*.so'],
 	plugins: [
+		{
+			// SvelteKit preview serves prerendered pages without Vite's preview.headers.
+			name: 'cross-origin-isolation',
+			configurePreviewServer(server) {
+				server.middlewares.use((_req, res, next) => {
+					for (const [name, value] of Object.entries(crossOriginIsolationHeaders)) {
+						res.setHeader(name, value);
+					}
+					next();
+				});
+			}
+		},
 		tailwindcss(),
 		sveltekit({
 			adapter: adapter({

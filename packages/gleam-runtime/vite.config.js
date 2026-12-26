@@ -43,6 +43,11 @@ export default defineConfig({
 					src: 'src/vendor/stdlib/precompiled/**',
 					dest: '.',
 					rename: { stripBase: 3 }
+				},
+				{
+					src: 'src/stdlib-overrides/precompiled/**',
+					dest: '.',
+					rename: { stripBase: 2 }
 				}
 			]
 		})

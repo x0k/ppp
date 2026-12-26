@@ -11,6 +11,7 @@
 	},
 	"scripts": {
 		"check": "tsc",
+		"test": "vitest run",
 		"build": "vite build",
 		"format": "oxfmt",
 		"format:check": "oxfmt --check ."
@@ -23,10 +24,13 @@
 		"@bjorn3/browser_wasi_shim": "catalog:",
 		"@ruby/4.0-wasm-wasi": "2.10.1",
 		"@typescript/native": "npm:typescript@^7.1.2",
+		"@vitest/browser-playwright": "catalog:",
+		"playwright": "catalog:",
 		"typescript": "^6.0.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
-		"vite-plugin-static-copy": "catalog:"
+		"vite-plugin-static-copy": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"@bjorn3/browser_wasi_shim": "^0.4.0",

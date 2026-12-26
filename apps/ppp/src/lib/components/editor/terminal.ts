@@ -66,7 +66,7 @@ export function createLineInputMode(terminal: Terminal) {
 	const buffer: string[] = [];
 	function flush(controller: TransformStreamDefaultController<Uint8Array>) {
 		if (buffer.length > 0) {
-			controller.enqueue(TEXT_ENCODER.encode(buffer.join('')));
+			controller.enqueue(TEXT_ENCODER.encode(buffer.join('') + '\n'));
 			buffer.length = 0;
 		}
 	}

@@ -13,10 +13,16 @@
 		"build": "tsc",
 		"dev": "tsc --watch",
 		"format": "oxfmt",
-		"format:check": "oxfmt --check ."
+		"format:check": "oxfmt --check .",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"libs": "workspace:*"
+	},
+	"devDependencies": {
+		"@vitest/browser-playwright": "catalog:",
+		"playwright": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"valibot": "catalog:"

@@ -8,7 +8,7 @@ pkgs.stdenv.mkDerivation {
 
   outputHashMode = "recursive";
   outputHashAlgo = "sha256";
-  outputHash = "sha256-3t+iEsHLsrNhUu+DM83IfoIs9y2wIYO3zGps8mKYCaU=";
+  outputHash = "sha256-xPpNZXT4Mknwmli1dRof+UIWsutq81ASe+08OckT958=";
 
   dontConfigure = true;
   dontStrip = true;

@@ -11,6 +11,7 @@
 	},
 	"scripts": {
 		"check": "tsc",
+		"test": "vitest run",
 		"prebuild": "./artifacts.sh",
 		"build": "node build.mjs",
 		"format": "oxfmt",
@@ -22,7 +23,10 @@
 		"libs": "workspace:*"
 	},
 	"devDependencies": {
-		"esbuild": "~0.28.2"
+		"@vitest/browser-playwright": "catalog:",
+		"esbuild": "~0.28.2",
+		"playwright": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"valibot": "catalog:"

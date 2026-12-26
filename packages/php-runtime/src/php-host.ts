@@ -22,6 +22,7 @@ export type GenerateCaseExecutionCode<I> = (input: I) => string;
 
 async function loadPhp(
 	ctx: Context,
+	streams: Streams,
 	logger: Logger,
 	assets: PhpHostAssets,
 	options: PhpOptions
@@ -36,6 +37,7 @@ async function loadPhp(
 			);
 			resolve(instance, module);
 		},
+		streams,
 		options
 	);
 	logger.info(`Loaded ${assets.phpWasmUrl}`);
@@ -62,7 +64,7 @@ export class PhpTestCompilerFactory {
 				return generateCaseExecutionCode(data);
 			}
 		}
-		const php = await loadPhp(ctx, this.logger, this.assets, this.options);
+		const php = await loadPhp(ctx, this.streams, this.logger, this.assets, this.options);
 		return {
 			compile: async (ctx, files) => {
 				const program = new TestProgram(this.streams, php, files);
@@ -88,7 +90,7 @@ export function createPhpHost(assets: PhpHostAssets): PhpHost {
 	return {
 		async compilerFactory(ctx, host, options) {
 			const logger = createLogger(host.out);
-			const php = await loadPhp(ctx, logger, assets, options);
+			const php = await loadPhp(ctx, host, logger, assets, options);
 			return {
 				async compile(_, files) {
 					return new PHPProgram(files, php, host);

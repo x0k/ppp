@@ -13,6 +13,7 @@
 	"scripts": {
 		"precheck": "./artifacts.sh",
 		"check": "tsc",
+		"test": "vitest run",
 		"prebuild": "./artifacts.sh",
 		"build": "vite build",
 		"format": "oxfmt",
@@ -24,10 +25,13 @@
 	},
 	"devDependencies": {
 		"@typescript/native": "npm:typescript@^7.1.2",
+		"@vitest/browser-playwright": "catalog:",
+		"playwright": "catalog:",
 		"typescript": "^6.0.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
-		"vite-plugin-static-copy": "catalog:"
+		"vite-plugin-static-copy": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"valibot": "catalog:"

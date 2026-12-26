@@ -50,7 +50,7 @@ async function loadDotnetRuntime(
 		await inContext(ctx, dotnet.create());
 	const compiler = await inContext(
 		ctx,
-		new DotnetCompilerFactory(log, libsLoader, compilerModule).create(libs)
+		new DotnetCompilerFactory(log, libsLoader, streams.in, compilerModule).create(libs)
 	);
 	const runtimeFactory = new DotnetRuntimeFactory(compiler, options);
 	return { runtimeFactory };

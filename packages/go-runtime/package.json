@@ -12,6 +12,7 @@
 	"scripts": {
 		"precheck": "./artifacts.sh",
 		"check": "tsc",
+		"test": "vitest run",
 		"prebuild": "./artifacts.sh",
 		"build": "vite build",
 		"format": "oxfmt",
@@ -23,9 +24,12 @@
 	"devDependencies": {
 		"@types/golang-wasm-exec": "^1.15.2",
 		"@typescript/native": "npm:typescript@^7.1.2",
+		"@vitest/browser-playwright": "catalog:",
+		"playwright": "catalog:",
 		"typescript": "^6.0.3",
 		"vite": "catalog:",
-		"vite-plugin-dts": "catalog:"
+		"vite-plugin-dts": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"valibot": "catalog:"
