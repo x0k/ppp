@@ -1,48 +1,30 @@
 {
-  "$schema": "https://turbo.build/schema.json",
+	"$schema": "https://turbo.build/schema.json",
+	"globalDependencies": ["flake.nix", "flake.lock"],
 	"tasks": {
 		"check": {
-			"dependsOn": [
-				"^build"
-			]
+			"dependsOn": ["^build"]
 		},
 		"build": {
-			"dependsOn": [
-				"^build",
-				"format:check",
-				"check"
-			],
-			"env": [
-				"BASE_PATH"
-			],
-			"outputs": [
-				"dist/**"
-			]
+			"dependsOn": ["^build", "format:check", "check"],
+			"env": ["BASE_PATH"],
+			"outputs": ["dist/**"]
 		},
 		"dev": {
-			"dependsOn": [
-				"^build"
-			],
+			"dependsOn": ["^build"],
 			"persistent": true,
 			"cache": false
 		},
 		"preview": {
 			"persistent": true,
 			"cache": false,
-			"dependsOn": [
-				"build"
-			]
+			"dependsOn": ["build"]
 		},
 		"lint": {
-			"dependsOn": [
-				"format:check",
-				"^build"
-			]
+			"dependsOn": ["format:check", "^build"]
 		},
 		"format:check": {
-			"dependsOn": [
-				"^build"
-			]
+			"dependsOn": ["^build"]
 		},
 		"format": {
 			"cache": false

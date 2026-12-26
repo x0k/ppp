@@ -48,6 +48,8 @@
 		TabContent
 	} from '#lib/components/editor/panel/index.ts';
 	import { CheckBox, Number, Select } from '#lib/components/editor/controls/index.ts';
+	import { resolve } from '$app/paths';
+	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import EditorProvider from '#lib/editor-provider.svelte';
 
@@ -262,7 +264,7 @@
 				<div class="breadcrumbs">
 					<ul>
 						<li class="min-w-0">
-							<a class="block truncate capitalize" href="..">
+							<a class="block truncate capitalize" href={localizeHref(resolve('/(app)/problems'))}>
 								{PROBLEM_CATEGORY_TO_LABEL[problemCategory]()}
 							</a>
 						</li>
@@ -272,9 +274,9 @@
 					<button class="btn join-item btn-ghost btn-lg"><LucideChevronLeft /></button>
 					<button class="btn join-item btn-ghost btn-lg"><LucideChevronRight /></button>
 					<button class="btn join-item btn-ghost btn-lg"><LucideShuffle /></button>
-					<button onclick={handleReset} class="btn join-item btn-ghost btn-lg"
-						><LucideRotateCcw /></button
-					>
+					<button onclick={handleReset} class="btn join-item btn-ghost btn-lg">
+						<LucideRotateCcw />
+					</button>
 				</div>
 			</div>
 			<div class="prose prose-lg max-w-none">

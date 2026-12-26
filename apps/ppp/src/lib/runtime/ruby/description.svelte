@@ -2,16 +2,12 @@
 	import { version } from 'ruby-runtime/version';
 </script>
 
-<p>
-	Ruby {version}
-</p>
+<p>Ruby {version}</p>
 
 <p>
-	Your code is interpreted by <a
-		href="https://github.com/ruby/ruby.wasm"
-		class="link"
-		target="_blank">CRuby</a
-	> (ported to WebAssembly with stdlib) in a web worker environment.
+	Your code is interpreted by
+	<a href="https://github.com/ruby/ruby.wasm" class="link" target="_blank">CRuby</a> (ported to
+	WebAssembly with stdlib) in a web worker environment.
 </p>
 
 <p>

@@ -17,8 +17,8 @@ interface TestingModule {
 }
 
 export const factory: TestCompilerFactory<RemoteCompilerFactoryOptions, Input, Output> =
-	makeRemoteTestCompilerFactory(Worker, async (_, { tsTestCompilerFactory }: TsTestWorkerConfig) =>
-		tsTestCompilerFactory.create(async (m: TestingModule, input) =>
+	makeRemoteTestCompilerFactory(Worker, (ctx, { tsTestCompilerFactory }: TsTestWorkerConfig) =>
+		tsTestCompilerFactory.create(ctx, async (m: TestingModule, input) =>
 			m.payment(input.paymentSystem, input.base, input.amount)
 		)
 	);

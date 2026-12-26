@@ -15,11 +15,13 @@
 		"format:check": "oxfmt --check ."
 	},
 	"dependencies": {
-		"@php-wasm/universal": "^3.1.50",
-		"@php-wasm/web-8-5": "^3.1.50",
+		"@php-wasm/universal": "^3.1.72",
+		"@php-wasm/web-8-5": "^3.1.72",
 		"libs": "workspace:*"
 	},
 	"devDependencies": {
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"typescript": "^6.0.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
 		"vite-plugin-static-copy": "catalog:"

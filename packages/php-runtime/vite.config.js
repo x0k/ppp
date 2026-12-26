@@ -44,7 +44,7 @@ export default defineConfig({
 		viteStaticCopy({
 			targets: [
 				{
-					src: 'node_modules/@php-wasm/web-8-5/jspi/8_5_8/php_8_5.wasm',
+					src: 'node_modules/@php-wasm/web-8-5/jspi/8_5_13/php_8_5.wasm',
 					dest: '.',
 					rename: { stripBase: true, name: 'php.wasm' }
 				}

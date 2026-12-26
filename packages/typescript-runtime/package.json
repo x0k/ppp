@@ -7,15 +7,23 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
-		"./version": "./dist/version.js"
+		"./version": "./dist/version.js",
+		"./tsc.wasm": "./dist/tsc.wasm"
 	},
 	"scripts": {
-		"build": "tsc",
-		"dev": "tsc --watch",
+		"check": "tsc",
+		"build": "vite build",
 		"format": "oxfmt",
 		"format:check": "oxfmt --check ."
 	},
 	"dependencies": {
-		"typescript": "6.0.3"
+		"@typescript/typescript-wasip1-wasm": "7.1.2",
+		"typescript": "7.1.2"
+	},
+	"devDependencies": {
+		"@typescript/native": "npm:typescript@^7.1.2",
+		"vite": "catalog:",
+		"vite-plugin-dts": "catalog:",
+		"vite-plugin-static-copy": "catalog:"
 	}
 }

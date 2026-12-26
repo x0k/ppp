@@ -1,10 +1,11 @@
 .{
     .name = .compiler,
-    .version = "0.16.0",
+    .version = "0.17.0",
+    .minimum_zig_version = "0.17.0",
     .dependencies = .{
         .zig = .{
-            .url = "git+https://github.com/zigtools/zig?ref=wasm32-wasi#1c430bc130989d285723de8b7aa8e3c77297a266",
-            .hash = "zig-0.0.0-Fp4XJHzK5Q2xL7r676PlbSvBhz_af_mGXkGPVaXvf_Kx",
+            .url = "git+https://codeberg.org/ziglang/zig?ref=0.17.0#7647adab80dd088f4de3610fd245915a912eb6ad",
+            .hash = "zig-0.0.0-Fp4XJNPbSg7JHi19U9bkBViqpw1CEGENf1JhYBLHWjMq",
         },
     },
     .paths = .{""},

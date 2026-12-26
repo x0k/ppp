@@ -5,7 +5,7 @@ pkgs.stdenv.mkDerivation {
 
   src = pkgs.fetchurl {
     url = "https://github.com/gleam-lang/gleam/releases/download/v${version}/gleam-v${version}-browser.tar.gz";
-    hash = "sha256-WOWmN5TzJwLhyV8oJXiWQcAnA30/f75RZbdeECGUAIY=";
+    hash = "sha256-nVrDDg0A75Yns63Nn3WrtV7FTHGKHQnExgZJ7a8UYrk=";
   };
 
   sourceRoot = ".";

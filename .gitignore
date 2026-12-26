@@ -3,6 +3,8 @@ dist/
 .turbo/
 .eslintcache
 .pnpm-store
+test-results/
+playwright-report/
 
 # generated types
 .astro/

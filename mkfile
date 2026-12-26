@@ -137,7 +137,7 @@ java/:
     popd
   popd
 
-ppp/:
+app/:
   pushd apps/ppp
   c:
     pnpm run check

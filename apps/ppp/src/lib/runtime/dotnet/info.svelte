@@ -9,9 +9,7 @@
 	});
 </script>
 
-<p>
-	.NET {version}
-</p>
+<p>.NET {version}</p>
 
 <p>
 	Your code is compiled by the Roslyn compiler (compiled to WebAssembly with a several .NET

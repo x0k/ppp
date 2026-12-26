@@ -12,6 +12,7 @@ type CachePrefix =
 	| 'python-cache@'
 	| 'ruby-cache@'
 	| 'rust-cache@'
+	| 'ts-cache@'
 	| 'zig-cache@';
 
 export async function createCachedFetch(prefix: CachePrefix, key: string) {

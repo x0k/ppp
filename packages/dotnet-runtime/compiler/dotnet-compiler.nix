@@ -4,11 +4,11 @@ pkgs.stdenv.mkDerivation {
   name = "dotnet-compiler";
   src = ./.;
 
-  nativeBuildInputs = [ pkgs.dotnet-sdk_10 ];
+  nativeBuildInputs = [ pkgs.dotnet-sdk_11 ];
 
   outputHashMode = "recursive";
   outputHashAlgo = "sha256";
-  outputHash = "sha256-BQcQWLpLw9DiCaFvAoHYyX2vadAO81WqhF0omFjQ3UU=";
+  outputHash = "sha256-jiuyAzfalFXtQuq7bkxaRIbu50jda1YyrucV7NoXqJc=";
 
   dontConfigure = true;
   dontStrip = true;
@@ -28,8 +28,8 @@ pkgs.stdenv.mkDerivation {
   installPhase = ''
     set -euo pipefail
     mkdir -p $out/compiler $out/lib
-    cp -r bin/Release/net10.0/wwwroot/_framework/* $out/compiler/
-    cp bin/Release/net10.0/*.dll $out/lib/
+    cp -r bin/Release/net11.0/publish/wwwroot/_framework/* $out/compiler/
+    cp bin/Release/net11.0/*.dll $out/lib/
     find $out -name '*.js.map' -delete
   '';
 }

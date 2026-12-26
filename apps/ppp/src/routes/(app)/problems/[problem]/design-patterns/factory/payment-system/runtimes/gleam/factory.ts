@@ -14,9 +14,9 @@ import type { PaymentSystemType } from '../../reference';
 import type { Input, Output } from '../../tests-data';
 
 interface TestingModule {
-	PayPal: CustomType;
-	WebMoney: CustomType;
-	CatBank: CustomType;
+	PayPal: new () => CustomType;
+	WebMoney: new () => CustomType;
+	CatBank: new () => CustomType;
 	payment(type: CustomType, base: number, amount: number): number;
 }
 
@@ -26,9 +26,9 @@ export const factory: TestCompilerFactory<RemoteCompilerFactoryOptions, Input, O
 		(ctx, { gleamTestCompilerFactory }: GleamTestWorkerConfig) =>
 			gleamTestCompilerFactory.create(ctx, async (m: TestingModule, input) => {
 				const systems: Record<PaymentSystemType, CustomType> = {
-					'cat-bank': m.CatBank,
-					paypal: m.PayPal,
-					webmoney: m.WebMoney
+					'cat-bank': new m.CatBank(),
+					paypal: new m.PayPal(),
+					webmoney: new m.WebMoney()
 				};
 				return m.payment(systems[input.paymentSystem], input.base, input.amount);
 			})

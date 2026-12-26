@@ -203,7 +203,7 @@
 					<li>
 						<a target="_blank" href="https://github.com/x0k/ppp">
 							<LucideGithub />
-							<span class="font-[sans-serif]"> GitHub </span>
+							<span class="font-[sans-serif]">GitHub</span>
 						</a>
 					</li>
 				</Dropdown>

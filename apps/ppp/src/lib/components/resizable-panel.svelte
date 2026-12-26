@@ -1,5 +1,4 @@
 <script lang="ts" module>
-	// eslint-disable-next-line no-import-assign -- false positive on re-export
 	export { Alignment, Orientation } from './resizer';
 </script>
 

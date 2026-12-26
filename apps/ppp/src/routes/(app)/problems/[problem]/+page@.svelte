@@ -5,7 +5,8 @@
 </script>
 
 <script lang="ts">
-	import { deLocalizeHref } from '#lib/paraglide/runtime.js';
+	import { resolve } from '$app/paths';
+	import { deLocalizeHref, localizeHref } from '#lib/paraglide/runtime.js';
 	import { Content, type Problem } from '#lib/problem/index.ts';
 	import Editor from '#lib/problem/editor.svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -31,6 +32,6 @@
 {:else}
 	<div class="flex h-screen flex-col items-center justify-center gap-4">
 		<p>{m.problem_name_not_found({ name: page.params.problem! })}</p>
-		<a class="btn" href="../">{m.back_to_problems()}</a>
+		<a class="btn" href={localizeHref(resolve('/(app)/problems'))}>{m.back_to_problems()}</a>
 	</div>
 {/if}

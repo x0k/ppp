@@ -16,7 +16,7 @@ pkgs.buildGoModule {
       ];
   };
 
-  vendorHash = "sha256-gzo2GWgCG13smBq9y8t5c8+L3Gyv3xzsOSp7PdjOaYs=";
+  vendorHash = "sha256-quMqmDyMn6US47g7bF4LwGJf9fkwVFpMbuJEfPsb1Q4=";
 
   buildPhase = ''
     set -euo pipefail

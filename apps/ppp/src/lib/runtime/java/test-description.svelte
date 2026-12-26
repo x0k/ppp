@@ -2,8 +2,6 @@
 	import Info from './info.svelte';
 </script>
 
-<p>
-	Public class <code>Test</code> is reserved.
-</p>
+<p>Public class <code>Test</code> is reserved.</p>
 
 <Info />

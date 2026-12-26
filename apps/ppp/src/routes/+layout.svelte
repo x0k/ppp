@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { locales, localizeHref } from '#lib/paraglide/runtime.js';
 	import favicon from '#lib/assets/favicon.svg';
 	// import scriptUrl from '#lib/assets/enable-threads.js?url';
@@ -22,7 +23,20 @@
 
 <div style="display:none">
 	{#each locales as locale (locale)}
-		<a href={localizeHref(page.url.pathname, { locale })}>{locale}</a>
+		<a
+			href={localizeHref(
+				page.route.id === '/(app)/problems/[problem]'
+					? resolve('/(app)/problems/[problem]', { problem: page.params.problem! })
+					: page.route.id === '/(app)/problems'
+						? resolve('/(app)/problems')
+						: page.route.id === '/(app)/editor'
+							? resolve('/(app)/editor')
+							: resolve('/(app)'),
+				{ locale }
+			)}
+		>
+			{locale}
+		</a>
 	{/each}
 </div>
 

@@ -16,6 +16,15 @@ import {
 import humanizerDllUrl from 'dotnet-runtime/lib/Humanizer.dll?url';
 import microsoftBclAsyncInterfacesDllUrl from 'dotnet-runtime/lib/Microsoft.Bcl.AsyncInterfaces.dll?url';
 import microsoftCSharpDllUrl from 'dotnet-runtime/lib/Microsoft.CSharp.dll?url';
+import microsoftExtensionsCachingAbstractionsDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.Caching.Abstractions.dll?url';
+import microsoftExtensionsConfigurationAbstractionsDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.Configuration.Abstractions.dll?url';
+import microsoftExtensionsDependencyInjectionAbstractionsDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.DependencyInjection.Abstractions.dll?url';
+import microsoftExtensionsDiagnosticsAbstractionsDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.Diagnostics.Abstractions.dll?url';
+import microsoftExtensionsFileProvidersAbstractionsDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.FileProviders.Abstractions.dll?url';
+import microsoftExtensionsHostingAbstractionsDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.Hosting.Abstractions.dll?url';
+import microsoftExtensionsLoggingAbstractionsDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.Logging.Abstractions.dll?url';
+import microsoftExtensionsOptionsDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.Options.dll?url';
+import microsoftExtensionsPrimitivesDllUrl from 'dotnet-runtime/lib/Microsoft.Extensions.Primitives.dll?url';
 // import microsoftCodeAnalysisCSharpWorkspacesDllUrl from "dotnet-runtime/lib/Microsoft.CodeAnalysis.CSharp.Workspaces.dll?url"
 // import microsoftCodeAnalysisCSharpDllUrl from "dotnet-runtime/lib/Microsoft.CodeAnalysis.CSharp.dll?url"
 // import microsoftCodeAnalysisVisualBasicWorkspacesDllUrl from "dotnet-runtime/lib/Microsoft.CodeAnalysis.VisualBasic.Workspaces.dll?url"
@@ -86,6 +95,7 @@ import systemIoFileSystemDllUrl from 'dotnet-runtime/lib/System.IO.FileSystem.dl
 // import systemIoPipesDllUrl from "dotnet-runtime/lib/System.IO.Pipes.dll?url"
 import systemIoUnmanagedMemoryStreamDllUrl from 'dotnet-runtime/lib/System.IO.UnmanagedMemoryStream.dll?url';
 import systemIoDllUrl from 'dotnet-runtime/lib/System.IO.dll?url';
+import systemLinqAsyncEnumerableDllUrl from 'dotnet-runtime/lib/System.Linq.AsyncEnumerable.dll?url';
 import systemLinqExpressionsDllUrl from 'dotnet-runtime/lib/System.Linq.Expressions.dll?url';
 import systemLinqParallelDllUrl from 'dotnet-runtime/lib/System.Linq.Parallel.dll?url';
 import systemLinqQueryableDllUrl from 'dotnet-runtime/lib/System.Linq.Queryable.dll?url';
@@ -101,6 +111,7 @@ import systemNetNetworkInformationDllUrl from 'dotnet-runtime/lib/System.Net.Net
 import systemNetPrimitivesDllUrl from 'dotnet-runtime/lib/System.Net.Primitives.dll?url';
 // import systemNetQuicDllUrl from "dotnet-runtime/lib/System.Net.Quic.dll?url"
 import systemNetRequestsDllUrl from 'dotnet-runtime/lib/System.Net.Requests.dll?url';
+import systemNetServerSentEventsDllUrl from 'dotnet-runtime/lib/System.Net.ServerSentEvents.dll?url';
 // import systemNetSecurityDllUrl from "dotnet-runtime/lib/System.Net.Security.dll?url"
 // import systemNetServicePointDllUrl from "dotnet-runtime/lib/System.Net.ServicePoint.dll?url"
 import systemNetSocketsDllUrl from 'dotnet-runtime/lib/System.Net.Sockets.dll?url';
@@ -168,6 +179,7 @@ import systemTextEncodingDllUrl from 'dotnet-runtime/lib/System.Text.Encoding.dl
 import systemTextEncodingsWebDllUrl from 'dotnet-runtime/lib/System.Text.Encodings.Web.dll?url';
 import systemTextJsonDllUrl from 'dotnet-runtime/lib/System.Text.Json.dll?url';
 import systemTextRegularExpressionsDllUrl from 'dotnet-runtime/lib/System.Text.RegularExpressions.dll?url';
+import systemThreadingAccessControlDllUrl from 'dotnet-runtime/lib/System.Threading.AccessControl.dll?url';
 // import systemThreadingChannelsDllUrl from "dotnet-runtime/lib/System.Threading.Channels.dll?url"
 // import systemThreadingOverlappedDllUrl from "dotnet-runtime/lib/System.Threading.Overlapped.dll?url"
 // import systemThreadingTasksDataflowDllUrl from "dotnet-runtime/lib/System.Threading.Tasks.Dataflow.dll?url"
@@ -211,6 +223,15 @@ export const LIBS = [
 	humanizerDllUrl,
 	microsoftBclAsyncInterfacesDllUrl,
 	microsoftCSharpDllUrl,
+	microsoftExtensionsCachingAbstractionsDllUrl,
+	microsoftExtensionsConfigurationAbstractionsDllUrl,
+	microsoftExtensionsDependencyInjectionAbstractionsDllUrl,
+	microsoftExtensionsDiagnosticsAbstractionsDllUrl,
+	microsoftExtensionsFileProvidersAbstractionsDllUrl,
+	microsoftExtensionsHostingAbstractionsDllUrl,
+	microsoftExtensionsLoggingAbstractionsDllUrl,
+	microsoftExtensionsOptionsDllUrl,
+	microsoftExtensionsPrimitivesDllUrl,
 	// microsoftCodeAnalysisCSharpWorkspacesDllUrl,
 	// microsoftCodeAnalysisCSharpDllUrl,
 	// microsoftCodeAnalysisVisualBasicWorkspacesDllUrl,
@@ -281,6 +302,7 @@ export const LIBS = [
 	// systemIoPipesDllUrl,
 	systemIoUnmanagedMemoryStreamDllUrl,
 	systemIoDllUrl,
+	systemLinqAsyncEnumerableDllUrl,
 	systemLinqExpressionsDllUrl,
 	systemLinqParallelDllUrl,
 	systemLinqQueryableDllUrl,
@@ -296,6 +318,7 @@ export const LIBS = [
 	systemNetPrimitivesDllUrl,
 	// systemNetQuicDllUrl,
 	systemNetRequestsDllUrl,
+	systemNetServerSentEventsDllUrl,
 	// systemNetSecurityDllUrl,
 	// systemNetServicePointDllUrl,
 	systemNetSocketsDllUrl,
@@ -363,6 +386,7 @@ export const LIBS = [
 	systemTextEncodingsWebDllUrl,
 	systemTextJsonDllUrl,
 	systemTextRegularExpressionsDllUrl,
+	systemThreadingAccessControlDllUrl,
 	// systemThreadingChannelsDllUrl,
 	// systemThreadingOverlappedDllUrl,
 	// systemThreadingTasksDataflowDllUrl,
