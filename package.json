@@ -22,15 +22,5 @@
 		"turbo": "^2.11.17",
 		"typescript": "^7.1.2"
 	},
-	"packageManager": "pnpm@12.9.0",
-	"pnpm": {
-		"patchedDependencies": {
-			"browserfs@1.4.3": "patches/browserfs@1.4.3.patch",
-			"doppiojvm@0.5.0": "patches/doppiojvm@0.5.0.patch"
-		},
-		"onlyBuiltDependencies": [
-			"esbuild",
-			"@tailwindcss/oxide"
-		]
-	}
+	"packageManager": "pnpm@12.9.0"
 }
