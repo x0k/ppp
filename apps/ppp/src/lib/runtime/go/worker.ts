@@ -1,6 +1,8 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
 
-import { makeGoCompiler } from './compiler-factory';
+import { goHost } from './host';
 
-startCompilerActor(createContext(), makeGoCompiler);
+startCompilerActor(createContext(), (ctx, host, rawOptions) =>
+	goHost.compilerFactory(ctx, host, goHost.options.parse(rawOptions))
+);

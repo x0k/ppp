@@ -1,6 +1,8 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
 
-import { makeDotnetCompiler } from './compiler-factory';
+import { dotnetHost } from './host';
 
-startCompilerActor(createContext(), makeDotnetCompiler);
+startCompilerActor(createContext(), (ctx, host, rawOptions) =>
+	dotnetHost.compilerFactory(ctx, host, dotnetHost.options.parse(rawOptions))
+);

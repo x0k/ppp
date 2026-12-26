@@ -1,6 +1,8 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
 
-import { makeTsCompiler } from './compiler-factory';
+import { tsHost } from './host';
 
-startCompilerActor(createContext(), makeTsCompiler);
+startCompilerActor(createContext(), (ctx, host, rawOptions) =>
+	tsHost.compilerFactory(ctx, host, tsHost.options.parse(rawOptions))
+);

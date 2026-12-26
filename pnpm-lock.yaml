@@ -55,9 +55,6 @@ importers:
 
   apps/ppp:
     dependencies:
-      '@andrewbranch/untar.js':
-        specifier: ^1.0.4
-        version: 1.0.4
       '@xterm/addon-fit':
         specifier: ^0.11.0
         version: 0.11.0
@@ -280,6 +277,9 @@ importers:
 
   packages/gleam-runtime:
     dependencies:
+      javascript-runtime:
+        specifier: workspace:*
+        version: link:../javascript-runtime
       libs:
         specifier: workspace:*
         version: link:../libs
@@ -495,6 +495,12 @@ importers:
       '@typescript/typescript-wasip1-wasm':
         specifier: 7.1.2
         version: 7.1.2
+      javascript-runtime:
+        specifier: workspace:*
+        version: link:../javascript-runtime
+      libs:
+        specifier: workspace:*
+        version: link:../libs
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -514,6 +520,9 @@ importers:
 
   packages/zig-runtime:
     dependencies:
+      '@andrewbranch/untar.js':
+        specifier: ^1.0.4
+        version: 1.0.4
       libs:
         specifier: workspace:*
         version: link:../libs

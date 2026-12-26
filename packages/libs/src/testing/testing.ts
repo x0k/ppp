@@ -1,6 +1,6 @@
 import type { Logger } from '#libs/logger';
 import type { Context } from '#libs/context';
-import type { Compiler, CompilerFactory } from '#libs/compiler/index';
+import type { Compiler } from '#libs/compiler/index';
 import { isDeepEqual } from '#libs/deep-equal';
 
 export interface TestCase<I, O> {
@@ -20,8 +20,6 @@ export interface TestProgram<I, O> {
 }
 
 export type TestCompiler<I, O> = Compiler<TestProgram<I, O>>;
-
-export type TestCompilerFactory<Options, I, O> = CompilerFactory<Options, TestProgram<I, O>>;
 
 export async function runTests<I, O>(
 	ctx: Context,

@@ -1,11 +1,10 @@
-import { makeRemoteTestCompilerFactory } from 'libs/testing/actor';
+import type { EmptyOptions } from 'libs/compiler';
+import { makeRemoteTestCompilerFactory, type RemoteTestCompilerFactory } from 'libs/testing/actor';
 
 import Worker from '#lib/runtime/gleam/test-worker.ts?worker';
 
 // Only type imports are allowed
 
-import type { RemoteCompilerFactoryOptions } from 'libs/compiler/actor';
-import type { TestCompilerFactory } from 'libs/testing';
 import type { CustomType } from 'gleam-runtime/stdlib/gleam.mjs';
 
 import type { GleamTestWorkerConfig } from '#lib/runtime/gleam/test-worker.ts';
@@ -20,7 +19,7 @@ interface TestingModule {
 	payment(type: CustomType, base: number, amount: number): number;
 }
 
-export const factory: TestCompilerFactory<RemoteCompilerFactoryOptions, Input, Output> =
+export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
 	makeRemoteTestCompilerFactory(
 		Worker,
 		(ctx, { gleamTestCompilerFactory }: GleamTestWorkerConfig) =>

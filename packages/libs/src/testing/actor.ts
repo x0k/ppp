@@ -8,6 +8,7 @@ import {
 import { createLogger } from '#libs/logger';
 import { stringifyError } from '#libs/error';
 import { compileJsModule } from '#libs/js';
+import type { JsonValue } from '#libs/json';
 import type { Streams } from '#libs/io';
 import {
 	Actor,
@@ -28,6 +29,7 @@ import type { TestProgram, TestCompiler } from './testing.js';
 export interface InitConfig {
 	buffer: ArrayBuffer | SharedArrayBuffer;
 	universalFactoryFunction: string;
+	options: JsonValue | undefined;
 }
 
 interface Handlers<I, O> {
@@ -60,8 +62,9 @@ export type UniversalFactory<D, I, O> = (ctx: Context, data: D) => Promise<TestC
 
 export type TestCompilerSuperFactory<D, I, O> = (
 	ctx: Context,
-	streams: Streams,
-	universalFactory: UniversalFactory<D, I, O>
+	host: Streams,
+	universalFactory: UniversalFactory<D, I, O>,
+	options: JsonValue | undefined
 ) => Promise<TestCompiler<I, O>>;
 
 class TestCompilerActor<D, I, O> extends Actor<Handlers<I, O>, string> implements Disposable {
@@ -82,7 +85,7 @@ class TestCompilerActor<D, I, O> extends Actor<Handlers<I, O>, string> implement
 		superFactory: TestCompilerSuperFactory<D, I, O>
 	) {
 		const handlers: Handlers<I, O> = {
-			initialize: async ({ universalFactoryFunction, buffer }) => {
+			initialize: async ({ universalFactoryFunction, buffer, options }) => {
 				const universalFactory =
 					await evalEntity<UniversalFactory<D, I, O>>(universalFactoryFunction);
 				this.compiler = await superFactory(
@@ -96,7 +99,8 @@ class TestCompilerActor<D, I, O> extends Actor<Handlers<I, O>, string> implement
 							});
 						}
 					}),
-					universalFactory
+					universalFactory,
+					options
 				);
 			},
 			destroy: () => {
@@ -143,7 +147,7 @@ class TestCompilerActor<D, I, O> extends Actor<Handlers<I, O>, string> implement
 	}
 }
 
-export function startTestCompilerActor<D, I = unknown, O = unknown>(
+export function startTestCompilerActor<D, I, O>(
 	ctx: Context,
 	superFactory: TestCompilerSuperFactory<D, I, O>
 ) {
@@ -151,7 +155,7 @@ export function startTestCompilerActor<D, I = unknown, O = unknown>(
 		self as unknown as Worker
 	);
 	connection.start(ctx);
-	const actor = new TestCompilerActor(connection, superFactory);
+	const actor = new TestCompilerActor<D, I, O>(connection, superFactory);
 	ctx.onCancel(() => {
 		actor[Symbol.dispose]();
 	});
@@ -162,13 +166,20 @@ interface WorkerConstructor {
 	new (): Worker;
 }
 
-export function makeRemoteTestCompilerFactory<D, I, O>(
+export type RemoteTestCompilerFactory<Options extends JsonValue, I, O> = (
+	ctx: Context,
+	host: RemoteCompilerFactoryOptions,
+	options?: Options
+) => Promise<TestCompiler<I, O>>;
+
+export function makeRemoteTestCompilerFactory<D, I, O, Options extends JsonValue>(
 	Worker: WorkerConstructor,
 	universalFactory: UniversalFactory<D, I, O>
-) {
+): RemoteTestCompilerFactory<Options, I, O> {
 	return async (
 		ctx: Context,
-		{ input, output }: RemoteCompilerFactoryOptions
+		{ input, output }: RemoteCompilerFactoryOptions,
+		options?: Options
 	): Promise<TestCompiler<I, O>> => {
 		const worker = new Worker();
 		ctx.onCancel(() => {
@@ -194,7 +205,8 @@ export function makeRemoteTestCompilerFactory<D, I, O>(
 		using _ = ctx.onCancel(() => remote.destroy());
 		await remote.initialize({
 			universalFactoryFunction: universalFactory.toString(),
-			buffer
+			buffer,
+			options
 		});
 		return {
 			async compile(ctx, files) {

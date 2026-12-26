@@ -1,14 +1,14 @@
 import { createContext } from 'libs/context';
+import type { JsonValue } from 'libs/json';
 import { startTestCompilerActor } from 'libs/testing/actor';
+import type { TsTestWorkerConfig } from 'typescript-runtime';
 
-import { TsTestCompilerFactory } from './test-compiler-factory';
+import { tsHost } from './host';
 
-export interface TsTestWorkerConfig {
-	tsTestCompilerFactory: TsTestCompilerFactory;
-}
-
-startTestCompilerActor<TsTestWorkerConfig>(createContext(), (ctx, streams, factory) =>
-	factory(ctx, {
-		tsTestCompilerFactory: new TsTestCompilerFactory(streams)
-	})
+startTestCompilerActor<TsTestWorkerConfig, JsonValue, JsonValue>(
+	createContext(),
+	(ctx, host, universalFactory, rawOptions) =>
+		universalFactory(ctx, tsHost.createTestConfig(host, tsHost.options.parse(rawOptions)))
 );
+
+export type { TsTestWorkerConfig };

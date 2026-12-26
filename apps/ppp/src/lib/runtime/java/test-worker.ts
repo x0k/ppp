@@ -1,17 +1,14 @@
-import { util } from 'java-runtime';
-import { startTestCompilerActor } from 'libs/testing/actor';
 import { createContext } from 'libs/context';
+import type { JsonValue } from 'libs/json';
+import { startTestCompilerActor } from 'libs/testing/actor';
+import type { JavaTestWorkerConfig } from 'java-runtime';
 
-import { JavaTestCompilerFactory } from './test-compiler-factory';
+import { javaHost } from './host';
 
-export interface JavaTestWorkerConfig {
-	javaTestCompilerFactory: JavaTestCompilerFactory;
-	util: typeof util;
-}
-
-startTestCompilerActor<JavaTestWorkerConfig>(createContext(), (ctx, streams, factory) =>
-	factory(ctx, {
-		javaTestCompilerFactory: new JavaTestCompilerFactory(streams),
-		util
-	})
+startTestCompilerActor<JavaTestWorkerConfig, JsonValue, JsonValue>(
+	createContext(),
+	(ctx, host, universalFactory, rawOptions) =>
+		universalFactory(ctx, javaHost.createTestConfig(host, javaHost.options.parse(rawOptions)))
 );
+
+export type { JavaTestWorkerConfig };

@@ -17,6 +17,7 @@
 		"format:check": "oxfmt --check ."
 	},
 	"dependencies": {
+		"@andrewbranch/untar.js": "^1.0.4",
 		"libs": "workspace:*"
 	},
 	"devDependencies": {

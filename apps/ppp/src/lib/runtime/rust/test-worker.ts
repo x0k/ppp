@@ -1,14 +1,14 @@
-import { startTestCompilerActor } from 'libs/testing/actor';
 import { createContext } from 'libs/context';
+import type { JsonValue } from 'libs/json';
+import { startTestCompilerActor } from 'libs/testing/actor';
+import type { RustTestWorkerConfig } from 'rust-runtime';
 
-import { RustTestCompilerFactory } from './test-compiler-factory';
+import { rustHost } from './host';
 
-export interface RustTestWorkerConfig {
-	rustTestCompilerFactory: RustTestCompilerFactory;
-}
-
-startTestCompilerActor<RustTestWorkerConfig>(createContext(), (ctx, out, factory) =>
-	factory(ctx, {
-		rustTestCompilerFactory: new RustTestCompilerFactory(out)
-	})
+startTestCompilerActor<RustTestWorkerConfig, JsonValue, JsonValue>(
+	createContext(),
+	(ctx, host, universalFactory, rawOptions) =>
+		universalFactory(ctx, rustHost.createTestConfig(host, rustHost.options.parse(rawOptions)))
 );
+
+export type { RustTestWorkerConfig };

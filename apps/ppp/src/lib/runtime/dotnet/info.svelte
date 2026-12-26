@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { version } from 'dotnet-runtime/version';
 
-	import { LIBS } from './test-compiler-factory';
+	import { LIBS } from './host';
 
 	const libs = LIBS.map((l) => {
 		const i = l.lastIndexOf('/');

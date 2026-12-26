@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MessageType } from '../actor/model.js';
 import { createContext, withCancel, type Context } from '../context.js';
 import type { Streams } from '../io.js';
+import type { JsonValue } from '../json.js';
 import type { Compiler, File, Program } from './compiler.js';
 import { makeRemoteCompilerFactory, startCompilerActor } from './actor.js';
 
@@ -123,11 +124,15 @@ describe('startCompilerActor', () => {
 			return { run: programRun } satisfies Program;
 		});
 		const compiler: Compiler<Program> = { compile };
-		const factory = vi.fn(async (context: Context, clientStreams: Streams) => {
-			factoryCtx = context;
-			streams.push(clientStreams);
-			return compiler;
-		});
+		const options = { flag: true };
+		const factory = vi.fn(
+			async (context: Context, clientStreams: Streams, received: JsonValue | undefined) => {
+				factoryCtx = context;
+				streams.push(clientStreams);
+				expect(received).toEqual(options);
+				return compiler;
+			}
+		);
 
 		startCompilerActor(ctx, factory);
 
@@ -142,7 +147,10 @@ describe('startCompilerActor', () => {
 			payload: 'Program not compiled'
 		});
 
-		const initialized = await sendRequest(fake, 2, 'initialize', new ArrayBuffer(1024));
+		const initialized = await sendRequest(fake, 2, 'initialize', {
+			buffer: new ArrayBuffer(1024),
+			options
+		});
 		expect(initialized.result).toEqual({ ok: true, value: undefined });
 		expect(factory).toHaveBeenCalledTimes(1);
 		expect(factoryCtx?.signal.aborted).toBe(false);
@@ -193,7 +201,10 @@ describe('startCompilerActor', () => {
 		}));
 
 		startCompilerActor(ctx, factory);
-		await sendRequest(fake, 0, 'initialize', new ArrayBuffer(128));
+		await sendRequest(fake, 0, 'initialize', {
+			buffer: new ArrayBuffer(128),
+			options: undefined
+		});
 		await sendRequest(fake, 1, 'compile', []);
 		const result = await sendRequest(fake, 2, 'run', undefined);
 		expect(result.result).toEqual({ ok: false, error: 'runtime failure' });
@@ -221,8 +232,9 @@ describe('makeRemoteCompilerFactory', () => {
 			}
 		};
 
-		const factory = makeRemoteCompilerFactory(Worker);
-		const compiler = await factory(ctx, { input, output });
+		const factory = makeRemoteCompilerFactory<{ flag: boolean }>(Worker);
+		const options = { flag: true };
+		const compiler = await factory(ctx, { input, output }, options);
 		const worker = instances[0]!;
 
 		expect(worker.sent).toHaveLength(1);
@@ -230,8 +242,9 @@ describe('makeRemoteCompilerFactory', () => {
 			type: MessageType.Request,
 			request: 'initialize'
 		});
-		expect(worker.sent[0].payload).toBeInstanceOf(SharedArrayBuffer);
-		expect(worker.sent[0].payload.byteLength).toBe(1024 * 1024);
+		expect(worker.sent[0].payload.buffer).toBeInstanceOf(SharedArrayBuffer);
+		expect(worker.sent[0].payload.buffer.byteLength).toBe(1024 * 1024);
+		expect(worker.sent[0].payload.options).toEqual(options);
 
 		const files: File[] = [{ filename: 'main.js', content: 'export default 1;' }];
 		const program = await compiler.compile(ctx, files);
@@ -272,12 +285,12 @@ describe('makeRemoteCompilerFactory', () => {
 		});
 		const output = { write() {} };
 
-		const factory = makeRemoteCompilerFactory(Worker);
+		const factory = makeRemoteCompilerFactory<Record<string, never>>(Worker);
 		const compiler = await factory(ctx, { input, output });
 		const worker = instances[0]!;
-		expect(worker.sent[0].payload).toBeInstanceOf(ArrayBuffer);
-		expect(worker.sent[0].payload).not.toBeInstanceOf(SharedArrayBuffer);
-		expect(worker.sent[0].payload.byteLength).toBe(1024 * 1024);
+		expect(worker.sent[0].payload.buffer).toBeInstanceOf(ArrayBuffer);
+		expect(worker.sent[0].payload.buffer).not.toBeInstanceOf(SharedArrayBuffer);
+		expect(worker.sent[0].payload.buffer.byteLength).toBe(1024 * 1024);
 
 		await expect(compiler.compile(ctx, [])).rejects.toBe('no');
 	});

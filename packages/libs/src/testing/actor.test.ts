@@ -4,6 +4,7 @@ import { MessageType } from '../actor/model.js';
 import { createContext, withCancel, type Context } from '../context.js';
 import type { File } from '../compiler/compiler.js';
 import type { Streams } from '../io.js';
+import type { JsonValue } from '../json.js';
 import {
 	makeRemoteTestCompilerFactory,
 	startTestCompilerActor,
@@ -126,14 +127,17 @@ describe('startTestCompilerActor', () => {
 		const runContexts: Context[] = [];
 		const runInputs: number[] = [];
 		const streams: Streams[] = [];
+		let receivedOptions: JsonValue | undefined;
 		const superFactory = vi.fn(
 			async (
 				context: Context,
 				clientStreams: Streams,
-				evaluatedFactory: UniversalFactory<number, number, number>
+				evaluatedFactory: UniversalFactory<number, number, number>,
+				options: JsonValue | undefined
 			): Promise<TestCompiler<number, number>> => {
 				factoryCtx = context;
 				streams.push(clientStreams);
+				receivedOptions = options;
 				const probeCompiler = await evaluatedFactory(createContext(), 2);
 				const probeProgram = await probeCompiler.compile(createContext(), []);
 				expect(await probeProgram.run(createContext(), 5)).toBe(10);
@@ -165,12 +169,15 @@ describe('startTestCompilerActor', () => {
 			payload: 'Test runner not initialized'
 		});
 
+		const clusterOptions = { flag: true };
 		const initialized = await sendRequest(fake, 1, 'initialize', {
 			buffer: new ArrayBuffer(1024),
-			universalFactoryFunction: universalFactory.toString()
+			universalFactoryFunction: universalFactory.toString(),
+			options: clusterOptions
 		});
 		expect(initialized.result).toEqual({ ok: true, value: undefined });
 		expect(superFactory).toHaveBeenCalledTimes(1);
+		expect(receivedOptions).toEqual(clusterOptions);
 		expect(factoryCtx?.signal.aborted).toBe(false);
 
 		const outputData = new Uint8Array([1, 2, 3]);
@@ -237,7 +244,8 @@ describe('startTestCompilerActor', () => {
 		startTestCompilerActor<number, number, number>(ctx, superFactory);
 		await sendRequest(fake, 0, 'initialize', {
 			buffer: new ArrayBuffer(128),
-			universalFactoryFunction: universalFactory.toString()
+			universalFactoryFunction: universalFactory.toString(),
+			options: undefined
 		});
 		await sendRequest(fake, 1, 'compile', []);
 		const result = await sendRequest(fake, 2, 'test', 1);
@@ -276,7 +284,10 @@ describe('makeRemoteTestCompilerFactory', () => {
 			}
 		};
 
-		const factory = makeRemoteTestCompilerFactory(Worker, universalFactory);
+		const factory = makeRemoteTestCompilerFactory<number, number, number, Record<string, never>>(
+			Worker,
+			universalFactory
+		);
 		const compiler = await factory(ctx, { input, output });
 		const worker = instances[0]!;
 
@@ -336,7 +347,10 @@ describe('makeRemoteTestCompilerFactory', () => {
 			}
 		});
 
-		const factory = makeRemoteTestCompilerFactory(Worker, universalFactory);
+		const factory = makeRemoteTestCompilerFactory<number, number, number, Record<string, never>>(
+			Worker,
+			universalFactory
+		);
 		const compiler = await factory(ctx, { input, output: { write() {} } });
 		const program = await compiler.compile(ctx, []);
 		await expect(program.run(ctx, 1)).rejects.toBe('test failed');

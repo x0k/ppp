@@ -1,6 +1,8 @@
-import { createContext } from 'libs/context';
 import { startCompilerActor } from 'libs/compiler/actor';
+import { createContext } from 'libs/context';
 
-import { makeJsCompiler } from './compiler-factory';
+import { jsHost } from './host';
 
-startCompilerActor(createContext(), makeJsCompiler);
+startCompilerActor(createContext(), (ctx, host, rawOptions) =>
+	jsHost.compilerFactory(ctx, host, jsHost.options.parse(rawOptions))
+);

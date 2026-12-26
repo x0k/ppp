@@ -1,6 +1,8 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
 
-import { makePhpCompiler } from './compiler-factory';
+import { phpHost } from './host';
 
-startCompilerActor(createContext(), makePhpCompiler);
+startCompilerActor(createContext(), (ctx, host, rawOptions) =>
+	phpHost.compilerFactory(ctx, host, phpHost.options.parse(rawOptions))
+);

@@ -13,7 +13,7 @@ export default defineConfig({
 			formats: ['es']
 		},
 		rollupOptions: {
-			external: [/^libs\//]
+			external: [/^libs\//, 'javascript-runtime']
 		}
 	},
 	plugins: [

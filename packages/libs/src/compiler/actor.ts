@@ -17,14 +17,20 @@ import {
 	type Context
 } from '#libs/context';
 import { stringifyError } from '#libs/error';
+import type { JsonValue } from '#libs/json';
 import { createLogger } from '#libs/logger';
-import type { ReadableStreamOfBytes, Streams, Writer } from '#libs/io';
+import type { ReadableStreamOfBytes, Writer } from '#libs/io';
 
-import type { Compiler, CompilerFactory, File, Program } from './compiler.js';
+import type { Compiler, File, Program, RuntimeHost } from './compiler.js';
+
+interface InitializePayload {
+	buffer: SharedArrayBuffer | ArrayBuffer;
+	options: JsonValue | undefined;
+}
 
 interface Handlers {
 	[key: string]: any;
-	initialize(buffer: SharedArrayBuffer | ArrayBuffer): Promise<void>;
+	initialize(payload: InitializePayload): Promise<void>;
 	destroy(): void;
 
 	compile(files: File[]): Promise<void>;
@@ -55,12 +61,9 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 	});
 	protected runCtx = createRecoverableContext(() => withCancel(this.programCtx.ref));
 
-	constructor(
-		connection: Connection<Incoming, Outgoing>,
-		compilerFactory: CompilerFactory<Streams, Program>
-	) {
+	constructor(connection: Connection<Incoming, Outgoing>, compilerFactory: RawCompilerFactory) {
 		const handlers: Handlers = {
-			initialize: async (buffer: SharedArrayBuffer) => {
+			initialize: async ({ buffer, options }) => {
 				this.compiler = await compilerFactory(
 					this.compilerCtx.ref,
 					createStreamsClient(new SharedQueue(buffer), {
@@ -71,7 +74,8 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 								payload: data
 							});
 						}
-					})
+					}),
+					options
 				);
 			},
 			destroy: () => {
@@ -118,10 +122,13 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 	}
 }
 
-export function startCompilerActor(
+export type RawCompilerFactory = (
 	ctx: Context,
-	compilerFactory: CompilerFactory<Streams, Program>
-) {
+	host: RuntimeHost,
+	options: JsonValue | undefined
+) => Promise<Compiler<Program>>;
+
+export function startCompilerActor(ctx: Context, compilerFactory: RawCompilerFactory) {
 	const connection = new WorkerConnection<Incoming, Outgoing>(self as unknown as Worker);
 	connection.start(ctx);
 	const actor = new CompilerActor(connection, compilerFactory);
@@ -140,10 +147,19 @@ export interface RemoteCompilerFactoryOptions {
 	output: Writer;
 }
 
-export function makeRemoteCompilerFactory(Worker: WorkerConstructor) {
+export type RemoteCompilerFactory<Options extends JsonValue> = (
+	ctx: Context,
+	host: RemoteCompilerFactoryOptions,
+	options?: Options
+) => Promise<Compiler<Program>>;
+
+export function makeRemoteCompilerFactory<Options extends JsonValue>(
+	Worker: WorkerConstructor
+): RemoteCompilerFactory<Options> {
 	return async (
 		ctx: Context,
-		{ input, output }: RemoteCompilerFactoryOptions
+		{ input, output }: RemoteCompilerFactoryOptions,
+		options?: Options
 	): Promise<Compiler<Program>> => {
 		const worker = new Worker();
 		ctx.onCancel(() => {
@@ -167,7 +183,7 @@ export function makeRemoteCompilerFactory(Worker: WorkerConstructor) {
 			}
 		});
 		using _ = ctx.onCancel(() => remote.destroy());
-		await remote.initialize(buffer);
+		await remote.initialize({ buffer, options });
 		return {
 			async compile(ctx, files) {
 				using _ = ctx.onCancel(() => remote.stopCompile());

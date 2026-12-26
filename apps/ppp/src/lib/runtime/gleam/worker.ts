@@ -1,6 +1,8 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
 
-import { makeGleamCompiler } from './compiler-factory';
+import { gleamHost } from './host';
 
-startCompilerActor(createContext(), makeGleamCompiler);
+startCompilerActor(createContext(), (ctx, host, rawOptions) =>
+	gleamHost.compilerFactory(ctx, host, gleamHost.options.parse(rawOptions))
+);

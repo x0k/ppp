@@ -1,14 +1,14 @@
-import { startTestCompilerActor } from 'libs/testing/actor';
 import { createContext } from 'libs/context';
+import type { JsonValue } from 'libs/json';
+import { startTestCompilerActor } from 'libs/testing/actor';
+import type { PhpTestWorkerConfig } from 'php-runtime';
 
-import { PhpTestCompilerFactory } from './test-compiler-factory';
+import { phpHost } from './host';
 
-export interface PhpTestWorkerConfig {
-	phpTestCompilerFactory: PhpTestCompilerFactory;
-}
-
-startTestCompilerActor<PhpTestWorkerConfig>(createContext(), (ctx, streams, factory) =>
-	factory(ctx, {
-		phpTestCompilerFactory: new PhpTestCompilerFactory(streams)
-	})
+startTestCompilerActor<PhpTestWorkerConfig, JsonValue, JsonValue>(
+	createContext(),
+	(ctx, host, universalFactory, rawOptions) =>
+		universalFactory(ctx, phpHost.createTestConfig(host, phpHost.options.parse(rawOptions)))
 );
+
+export type { PhpTestWorkerConfig };

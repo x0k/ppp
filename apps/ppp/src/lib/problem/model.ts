@@ -1,8 +1,9 @@
-import type { TestCase, TestCompilerFactory } from 'libs/testing';
+import type { EmptyOptions } from 'libs/compiler';
+import type { TestCase } from 'libs/testing';
+import type { RemoteTestCompilerFactory } from 'libs/testing/actor';
 
 import { m } from '#lib/paraglide/messages.js';
 import type { Locale } from '#lib/paraglide/runtime.js';
-import type { RemoteCompilerFactoryOptions } from 'libs/compiler/actor';
 
 export enum ProblemCategory {
 	DesignPatterns = 'design-patterns'
@@ -28,7 +29,8 @@ export const PROBLEM_CATEGORY_TO_LABEL: Record<ProblemCategory, () => string> = 
 
 export interface Runtime<I, O> {
 	code: string;
-	factory: TestCompilerFactory<RemoteCompilerFactoryOptions, I, O>;
+	compilerOptions?: EmptyOptions;
+	factory: RemoteTestCompilerFactory<EmptyOptions, I, O>;
 }
 
 export const EDITOR_MIN_WIDTH = 5;

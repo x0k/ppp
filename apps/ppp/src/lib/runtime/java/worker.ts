@@ -1,6 +1,8 @@
 import { startCompilerActor } from 'libs/compiler/actor';
 import { createContext } from 'libs/context';
 
-import { makeJavaCompiler } from './compiler-factory';
+import { javaHost } from './host';
 
-startCompilerActor(createContext(), makeJavaCompiler);
+startCompilerActor(createContext(), (ctx, host, rawOptions) =>
+	javaHost.compilerFactory(ctx, host, javaHost.options.parse(rawOptions))
+);

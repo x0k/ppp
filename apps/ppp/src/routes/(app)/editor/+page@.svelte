@@ -147,7 +147,11 @@
 		terminal.reset();
 		try {
 			if (compiler === null) {
-				compiler = await compilerFactory(compilerCtx.ref, { input, output: terminal });
+				compiler = await compilerFactory(
+					compilerCtx.ref,
+					{ input, output: terminal },
+					runtime.compilerOptions
+				);
 			}
 			const program = await compiler.compile(programCtxWithTimeout, [
 				{

@@ -1,14 +1,14 @@
 import { createContext } from 'libs/context';
+import type { JsonValue } from 'libs/json';
 import { startTestCompilerActor } from 'libs/testing/actor';
+import type { RubyTestWorkerConfig } from 'ruby-runtime';
 
-import { RubyTestCompilerFactory } from './test-compiler-factory';
+import { rubyHost } from './host';
 
-export interface RubyTestWorkerConfig {
-	rubyTestCompilerFactory: RubyTestCompilerFactory;
-}
-
-startTestCompilerActor<RubyTestWorkerConfig>(createContext(), (ctx, streams, factory) =>
-	factory(ctx, {
-		rubyTestCompilerFactory: new RubyTestCompilerFactory(streams)
-	})
+startTestCompilerActor<RubyTestWorkerConfig, JsonValue, JsonValue>(
+	createContext(),
+	(ctx, host, universalFactory, rawOptions) =>
+		universalFactory(ctx, rubyHost.createTestConfig(host, rubyHost.options.parse(rawOptions)))
 );
+
+export type { RubyTestWorkerConfig };

@@ -18,6 +18,7 @@
 		"format:check": "oxfmt --check ."
 	},
 	"dependencies": {
+		"javascript-runtime": "workspace:*",
 		"libs": "workspace:*"
 	},
 	"devDependencies": {

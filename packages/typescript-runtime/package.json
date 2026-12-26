@@ -18,6 +18,8 @@
 	},
 	"dependencies": {
 		"@typescript/typescript-wasip1-wasm": "7.1.2",
+		"javascript-runtime": "workspace:*",
+		"libs": "workspace:*",
 		"typescript": "7.1.2"
 	},
 	"devDependencies": {

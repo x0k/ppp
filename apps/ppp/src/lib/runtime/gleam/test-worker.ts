@@ -1,14 +1,14 @@
-import { startTestCompilerActor } from 'libs/testing/actor';
 import { createContext } from 'libs/context';
+import type { JsonValue } from 'libs/json';
+import { startTestCompilerActor } from 'libs/testing/actor';
+import type { GleamTestWorkerConfig } from 'gleam-runtime';
 
-import { GleamTestCompilerFactory } from './test-compiler-factory';
+import { gleamHost } from './host';
 
-export interface GleamTestWorkerConfig {
-	gleamTestCompilerFactory: GleamTestCompilerFactory;
-}
-
-startTestCompilerActor<GleamTestWorkerConfig>(createContext(), (ctx, streams, factory) =>
-	factory(ctx, {
-		gleamTestCompilerFactory: new GleamTestCompilerFactory(streams)
-	})
+startTestCompilerActor<GleamTestWorkerConfig, JsonValue, JsonValue>(
+	createContext(),
+	(ctx, host, universalFactory, rawOptions) =>
+		universalFactory(ctx, gleamHost.createTestConfig(host, gleamHost.options.parse(rawOptions)))
 );
+
+export type { GleamTestWorkerConfig };

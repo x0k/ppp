@@ -1,14 +1,14 @@
-import { startTestCompilerActor } from 'libs/testing/actor';
 import { createContext } from 'libs/context';
+import type { JsonValue } from 'libs/json';
+import { startTestCompilerActor } from 'libs/testing/actor';
+import type { ZigTestWorkerConfig } from 'zig-runtime';
 
-import { ZigTestCompilerFactory } from './test-compiler-factory';
+import { zigHost } from './host';
 
-export interface ZigTestWorkerConfig {
-	zigTestCompilerFactory: ZigTestCompilerFactory;
-}
-
-startTestCompilerActor<ZigTestWorkerConfig>(createContext(), (ctx, out, factory) =>
-	factory(ctx, {
-		zigTestCompilerFactory: new ZigTestCompilerFactory(out)
-	})
+startTestCompilerActor<ZigTestWorkerConfig, JsonValue, JsonValue>(
+	createContext(),
+	(ctx, host, universalFactory, rawOptions) =>
+		universalFactory(ctx, zigHost.createTestConfig(host, zigHost.options.parse(rawOptions)))
 );
+
+export type { ZigTestWorkerConfig };

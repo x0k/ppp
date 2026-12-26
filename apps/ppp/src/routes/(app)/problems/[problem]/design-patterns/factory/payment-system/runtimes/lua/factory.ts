@@ -1,18 +1,16 @@
-import { makeRemoteTestCompilerFactory } from 'libs/testing/actor';
+import type { EmptyOptions } from 'libs/compiler';
+import { makeRemoteTestCompilerFactory, type RemoteTestCompilerFactory } from 'libs/testing/actor';
 
 import Worker from '#lib/runtime/lua/test-worker.ts?worker';
 
 // Only type imports are allowed
-
-import type { RemoteCompilerFactoryOptions } from 'libs/compiler/actor';
-import type { TestCompilerFactory } from 'libs/testing';
 
 import type { LuaTestWorkerConfig } from '#lib/runtime/lua/test-worker.ts';
 
 import type { Input, Output } from '../../tests-data';
 import type { PaymentSystemType } from '../../reference';
 
-export const factory: TestCompilerFactory<RemoteCompilerFactoryOptions, Input, Output> =
+export const factory: RemoteTestCompilerFactory<EmptyOptions, Input, Output> =
 	makeRemoteTestCompilerFactory(Worker, (ctx, { luaTestCompilerFactory }: LuaTestWorkerConfig) => {
 		const LUA_PAYMENT_SYSTEM_TYPES: Record<PaymentSystemType, string> = {
 			paypal: "'paypal'",
