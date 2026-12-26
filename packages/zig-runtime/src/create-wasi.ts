@@ -49,6 +49,7 @@ const compilerArgs = [
 	'main.zig',
 	'libcompiler_rt.a',
 	'-fno-compiler-rt', // manually linked because the self hosted webassembly backend cannot compile it by itself
+	'-fno-ubsan-rt', // the runtime library is not shipped with the compiler
 	'-fno-entry' // prevent the native webassembly backend from adding a start function to the module
 ];
 const compilerEnv: string[] = [];

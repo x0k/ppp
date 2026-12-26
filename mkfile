@@ -65,16 +65,12 @@ python/:
 
 go/:
   pushd packages/go-runtime
-  p:
-    bun run probe/index.ts
   b:
     pnpm run build
   popd
 
 gleam/:
   pushd packages/gleam-runtime
-  p:
-    bun run probe/index.ts
   b:
     pnpm run build
   popd
@@ -83,25 +79,13 @@ dotnet/:
   pushd packages/dotnet-runtime
   b:
     pnpm run build
-  p:
-    pushd probe
-    rsync -r ../src/vendor/compiler/ ./compiler/ --delete
-    rsync -r ../src/vendor/lib/ ./lib/ --delete
-    python server.py
-    popd
   popd
 
 ruby/:
   pushd packages/ruby-runtime
   b:
     pnpm run build
-  p/:
-    pushd probe
-    i:
-      bun install
-      cp node_modules/@ruby/3.4-wasm-wasi/dist/ruby+stdlib.wasm public/
-    bun run index.ts
-    popd
+  popd
 
 zig/:
   pushd packages/zig-runtime
@@ -111,8 +95,6 @@ zig/:
 
 rust/:
   pushd packages/rust-runtime
-  p:
-    bun run probe/index.ts
   b:
     pnpm run build
   popd
@@ -123,18 +105,6 @@ java/:
     pnpm run build
   c:
     pnpm run check
-  p/:
-    pushd probe
-    i:
-      bun install
-    s:
-      cp ../src/vendor/doppio.zip public
-    b:
-      bun run build
-    p:
-      bun run preview
-    bun run dev
-    popd
   popd
 
 app/:

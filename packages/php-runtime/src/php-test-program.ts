@@ -40,6 +40,9 @@ export abstract class PHPTestProgram<I, O> implements TestProgram<I, O> {
 	}
 
 	async run(_: Context, input: I): Promise<O> {
+		for (const file of this.files) {
+			this.php.writeFile(phpFilePath(file), file.content);
+		}
 		const code = this.transformCode(input);
 		const response = await this.php.runStream({ code });
 		await Promise.all([
