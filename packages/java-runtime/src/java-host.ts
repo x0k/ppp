@@ -10,9 +10,9 @@ import { initFs } from './fs.js';
 import { JavaCompiler } from './java-compiler.js';
 import { JavaProgram } from './java-program.js';
 import { JavaTestProgram } from './java-test-program.js';
-import { util } from './jvm/index.js';
 import { makeJVMFactory, type JVMFactory } from './jvm-factory.js';
 import type { JavaOptions } from './options.js';
+import { JAVA_TEST_HARNESS_CLASS_NAME, JAVA_TEST_HARNESS_CODE } from './test-harness.js';
 
 export interface JavaHostAssets {
 	libZipUrl: string;
@@ -38,14 +38,10 @@ async function loadJavaCompiler(
 	return { jvmFactory, compiler };
 }
 
-export interface JavaTestOptions<I, O> {
-	className?: string;
-	classDefinitions: string;
-	mainMethodBody: string;
-	nativesFactory: (
-		input: I,
-		saveOutput: (output: O) => void
-	) => Record<string, (...args: never[]) => unknown>;
+export interface JavaTestOptions<I> {
+	className: string;
+	methodName: string;
+	getArguments?: (input: I) => unknown[];
 }
 
 export class JavaTestCompilerFactory {
@@ -57,7 +53,7 @@ export class JavaTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		{ className = 'Test', classDefinitions, mainMethodBody, nativesFactory }: JavaTestOptions<I, O>
+		{ className, methodName, getArguments = (input: I) => [input] }: JavaTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
 		const { jvmFactory, compiler } = await loadJavaCompiler(
 			ctx,
@@ -65,46 +61,16 @@ export class JavaTestCompilerFactory {
 			this.assets,
 			this.options
 		);
-		class TestProgram extends JavaTestProgram<I, O> implements Disposable {
-			private output?: O;
-			private saveOutput(output: O) {
-				this.output = output;
-			}
-			protected override getNatives(input: I): Record<string, (...args: never[]) => unknown> {
-				this.output = undefined;
-				return nativesFactory(input, this.saveOutput.bind(this));
-			}
-			protected override getResult(): O {
-				if (this.output === undefined) {
-					throw new Error('No output');
-				}
-				return this.output;
-			}
-			[Symbol.dispose]() {
-				this.output = undefined;
-			}
-		}
 		return {
 			async compile(ctx, files) {
-				// TODO: Fix handling compilation errors or at least remove previous
-				// compilation output
 				await compiler.compile(ctx, [
 					...files,
 					{
-						filename: className,
-						content: `public class ${className} {
-  ${classDefinitions}
-  public static void main(String[] args) {
-    ${mainMethodBody}
-  }
-}`
+						filename: JAVA_TEST_HARNESS_CLASS_NAME,
+						content: JAVA_TEST_HARNESS_CODE
 					}
 				]);
-				const program = new TestProgram(className, jvmFactory);
-				ctx.onCancel(() => {
-					program[Symbol.dispose]();
-				});
-				return program;
+				return new JavaTestProgram<I, O>(className, methodName, getArguments, jvmFactory);
 			}
 		};
 	}
@@ -112,7 +78,6 @@ export class JavaTestCompilerFactory {
 
 export interface JavaTestWorkerConfig {
 	javaTestCompilerFactory: JavaTestCompilerFactory;
-	util: typeof util;
 }
 
 export interface JavaHost {
@@ -133,8 +98,7 @@ export function createJavaHost(assets: JavaHostAssets): JavaHost {
 		},
 		createTestConfig(host, options) {
 			return {
-				javaTestCompilerFactory: new JavaTestCompilerFactory(assets, host, options),
-				util
+				javaTestCompilerFactory: new JavaTestCompilerFactory(assets, host, options)
 			};
 		}
 	};

@@ -10,22 +10,18 @@ import type { PaymentSystemType } from '../../reference';
 export const factory: RemoteTestCompilerFactory<Input, Output> = makeRemoteTestCompilerFactory(
 	Worker,
 	(ctx, { cppTestCompilerFactory }: CppTestWorkerConfig) => {
-		const CPP_PAYMENT_SYSTEM_TYPES: Record<PaymentSystemType, string> = {
-			paypal: 'SystemType::PayPal',
-			webmoney: 'SystemType::WebMoney',
-			'cat-bank': 'SystemType::CatBank'
+		const CPP_PAYMENT_SYSTEM_TYPES: Record<PaymentSystemType, number> = {
+			paypal: 0,
+			webmoney: 1,
+			'cat-bank': 2
 		};
-		return cppTestCompilerFactory.create(
-			ctx,
-			({ paymentSystem, amount, base }) =>
-				`output_content = std::to_string(Solution::payment(${CPP_PAYMENT_SYSTEM_TYPES[paymentSystem]}, ${base}, ${amount}));`,
-			(result) => {
-				const r = parseInt(result, 10);
-				if (isNaN(r)) {
-					throw new Error(`Invalid result type: ${result}, expected number`);
-				}
-				return r;
-			}
-		);
+		return cppTestCompilerFactory.create<Input, Output>(ctx, {
+			functionName: 'Solution::payment',
+			getArguments: ({ paymentSystem, base, amount }) => [
+				CPP_PAYMENT_SYSTEM_TYPES[paymentSystem],
+				base,
+				amount
+			]
+		});
 	}
 );

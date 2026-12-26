@@ -19,8 +19,10 @@ export interface ZigHostAssets {
 	stdLibUrl: string;
 }
 
-export type GenerateOutputContentCode<I> = (input: I) => string;
-export type TransformResult<O> = (result: string) => O;
+export interface ZigTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
 
 async function loadZigCompiler(
 	ctx: Context,
@@ -75,17 +77,8 @@ export class ZigTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		generateOutputContentCode: GenerateOutputContentCode<I>,
-		transformResult: TransformResult<O>
+		{ functionName, getArguments = (input: I) => [input] }: ZigTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
-		class TestProgram extends ZigTestProgram<I, O> {
-			protected override generateOutputContentCode(input: I): string {
-				return generateOutputContentCode(input);
-			}
-			protected override transformResult(data: string): O {
-				return transformResult(data);
-			}
-		}
 		const { zigWasmModule, compilerRtArrayBuffer, stdLibFiles } = await loadZigCompiler(
 			ctx,
 			this.logger,
@@ -100,7 +93,7 @@ export class ZigTestCompilerFactory {
 		);
 		return {
 			async compile(_, files) {
-				return new TestProgram(files, wasi, zigWasmModule, 'case_output');
+				return new ZigTestProgram<I, O>(files, wasi, zigWasmModule, functionName, getArguments);
 			}
 		};
 	}

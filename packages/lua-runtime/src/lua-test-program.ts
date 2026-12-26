@@ -4,16 +4,15 @@ import type { TestProgram } from 'libs/testing';
 import { inContext, type Context } from 'libs/context';
 
 import { luaEntryFile, luaFileName } from './lua-program';
+import { createLuaTestHarnessCall } from './test-harness.js';
 
-/**
- * Runs the user code followed by a generated case execution snippet that
- * must assign the case result to the global `output_content`.
- */
-export abstract class LuaTestProgram<I, O> implements TestProgram<I, O> {
+export class LuaTestProgram<I, O> implements TestProgram<I, O> {
 	constructor(
 		protected readonly factory: LuaFactory,
 		protected readonly engine: LuaEngine,
-		protected readonly files: File[]
+		protected readonly files: File[],
+		protected readonly functionName: string,
+		protected readonly getArguments: (input: I) => unknown[]
 	) {}
 
 	async run(ctx: Context, input: I): Promise<O> {
@@ -23,14 +22,10 @@ export abstract class LuaTestProgram<I, O> implements TestProgram<I, O> {
 				await this.factory.mountFile(luaFileName(file), file.content);
 			}
 		}
-		const script = `${entry.content}\n${this.caseExecutionCode(input)}`;
-		await inContext(ctx, this.engine.doString(script));
-		const result = this.engine.global.get('output_content');
-		this.engine.global.set('output_content', undefined);
-		return this.transformResult(result);
+		const script = `${entry.content}\n${createLuaTestHarnessCall(
+			this.functionName,
+			this.getArguments(input)
+		)}`;
+		return (await inContext(ctx, this.engine.doString(script))) as O;
 	}
-
-	protected abstract caseExecutionCode(input: I): string;
-
-	protected abstract transformResult(result: unknown): O;
 }

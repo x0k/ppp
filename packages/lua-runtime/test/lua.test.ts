@@ -1,3 +1,4 @@
+import { createContext } from 'libs/context';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
@@ -74,25 +75,11 @@ describe('Lua compiler options', () => {
 describe('Lua runtime host', () => {
 	it('compiles and runs the default program', async () => {
 		const { streams, output, errorOutput } = createStreams();
-		const compiler = await host.compilerFactory(
-			{
-				signal: new AbortController().signal,
-				onCancel: () => ({ [Symbol.dispose]() {} })
-			},
-			streams,
-			defaultOptions
-		);
-		const program = await compiler.compile(
-			{
-				signal: new AbortController().signal,
-				onCancel: () => ({ [Symbol.dispose]() {} })
-			},
-			[{ filename: 'main', content: 'print("Hello, World!")' }]
-		);
-		await program.run({
-			signal: new AbortController().signal,
-			onCancel: () => ({ [Symbol.dispose]() {} })
-		});
+		const compiler = await host.compilerFactory(createContext(), streams, defaultOptions);
+		const program = await compiler.compile(createContext(), [
+			{ filename: 'main', content: 'print("Hello, World!")' }
+		]);
+		await program.run(createContext());
 		expect(output()).toContain('Hello, World!');
 		expect(errorOutput()).toBe('');
 	});
@@ -105,30 +92,107 @@ describe('Lua runtime host', () => {
 		});
 		const { streams, output } = createStreams(['hello\n', '']);
 		const config = host.createTestConfig(streams, options);
-		const compiler = await config.luaTestCompilerFactory.create(
+		const compiler = await config.luaTestCompilerFactory.create<string, string>(createContext(), {
+			functionName: 'read_value',
+			getArguments: (input) => [input]
+		});
+		const program = await compiler.compile(createContext(), [
 			{
-				signal: new AbortController().signal,
-				onCancel: () => ({ [Symbol.dispose]() {} })
-			},
-			(input: string) => `output_content = "GOT:" .. tostring(io.read())`,
-			(result) => result
-		);
-		const program = await compiler.compile(
-			{
-				signal: new AbortController().signal,
-				onCancel: () => ({ [Symbol.dispose]() {} })
-			},
-			[{ filename: 'main', content: 'print("READY")' }]
-		);
-		expect(
-			await program.run(
-				{
-					signal: new AbortController().signal,
-					onCancel: () => ({ [Symbol.dispose]() {} })
-				},
-				'case'
-			)
-		).toBe('GOT:hello');
+				filename: 'main',
+				content: `print("READY")
+
+function read_value(input)
+  return "GOT:" .. tostring(io.read())
+end`
+			}
+		]);
+		await expect(program.run(createContext(), 'case')).resolves.toBe('GOT:hello');
 		expect(output()).toContain('READY');
+	});
+
+	it('runs payment system cases through the test compiler', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.luaTestCompilerFactory.create<
+			{ paymentSystem: string; base: number; amount: number },
+			number
+		>(createContext(), {
+			functionName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'solution.lua',
+				content: `PaymentSystemType = {
+  PayPal = 'paypal',
+  WebMoney = 'webmoney',
+  CatBank = 'cat-bank'
+}
+
+function payment(tp, base, amount)
+  if tp == PaymentSystemType.PayPal then
+    return base + amount
+  elseif tp == PaymentSystemType.WebMoney then
+    return base + 2 * amount
+  elseif tp == PaymentSystemType.CatBank then
+    return base * amount
+  end
+  error("Unknown payment type")
+end`
+			}
+		]);
+		await expect(
+			program.run(createContext(), { paymentSystem: 'paypal', base: 10, amount: 5 })
+		).resolves.toBe(15);
+		await expect(
+			program.run(createContext(), { paymentSystem: 'webmoney', base: 10, amount: 5 })
+		).resolves.toBe(20);
+		await expect(
+			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
+		).resolves.toBe(50);
+	});
+
+	it('converts JSON arguments and results for generic functions', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.luaTestCompilerFactory.create<
+			{ text: string; loud: boolean; prefix: string; numbers: number[] },
+			string
+		>(createContext(), {
+			functionName: 'format_value',
+			getArguments: ({ text, loud, prefix, numbers }) => [text, loud, prefix, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'sample.lua',
+				content: `function format_value(text, loud, prefix, numbers)
+  local value = text
+  if loud then
+    value = string.upper(value)
+  end
+  local output = string.sub(prefix, 1, 1) .. value
+  for _, number in ipairs(numbers) do
+    output = output .. "," .. tostring(number)
+  end
+  return output
+end`
+			}
+		]);
+		await expect(
+			program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				prefix: '>',
+				numbers: [1, 2, 3]
+			})
+		).resolves.toBe('>a"b\\c\n\t,1,2,3');
+		await expect(
+			program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				prefix: '!',
+				numbers: []
+			})
+		).resolves.toBe('!HELLO');
 	});
 });

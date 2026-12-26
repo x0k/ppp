@@ -144,24 +144,13 @@ pub fn main(init: std.process.Init) !void {
 	it('runs cases through the test compiler factory', async () => {
 		const { streams } = createStreams();
 		const config = host.createTestConfig(streams, defaultOptions);
-		const types: Record<string, string> = {
-			paypal: '.paypal',
-			webmoney: '.webmoney',
-			'cat-bank': '.cat_bank'
-		};
-		const compiler = await config.zigTestCompilerFactory.create(
-			createContext(),
-			(input: { paymentSystem: string; base: number; amount: number }) =>
-				`var buf: [64]u8 = undefined;
-  const output_content = try std.fmt.bufPrint(&buf, "{d}", .{payment(${types[input.paymentSystem]}, ${input.base}, ${input.amount})});`,
-			(result) => {
-				const number = Number.parseInt(result, 10);
-				if (Number.isNaN(number)) {
-					throw new Error(`Invalid result type: ${result}, expected number`);
-				}
-				return number;
-			}
-		);
+		const compiler = await config.zigTestCompilerFactory.create<
+			{ paymentSystem: 'paypal' | 'webmoney' | 'cat-bank'; base: number; amount: number },
+			number
+		>(createContext(), {
+			functionName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
+		});
 		const program = await compiler.compile(createContext(), [
 			{ filename: 'solution.zig', content: solutionCode }
 		]);
@@ -169,7 +158,54 @@ pub fn main(init: std.process.Init) !void {
 			program.run(createContext(), { paymentSystem: 'paypal', base: 10, amount: 5 })
 		).resolves.toBe(15);
 		await expect(
+			program.run(createContext(), { paymentSystem: 'webmoney', base: 10, amount: 5 })
+		).resolves.toBe(20);
+		await expect(
 			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
 		).resolves.toBe(50);
-	}, 180_000);
+	}, 240_000);
+
+	it('converts JSON arguments and results for generic functions', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.zigTestCompilerFactory.create<
+			{ text: string; loud: boolean; numbers: number[] },
+			{ total: number; text: string }
+		>(createContext(), {
+			functionName: 'summarize',
+			getArguments: ({ text, loud, numbers }) => [text, loud, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'solution.zig',
+				content: `const Summary = struct {
+    total: i64,
+    text: []const u8,
+};
+
+fn summarize(text: []const u8, loud: bool, numbers: []const i64) Summary {
+    var total: i64 = @intCast(text.len);
+    if (loud) total += 100;
+    for (numbers) |number| {
+        total += number;
+    }
+    return .{ .total = total, .text = text };
+}`
+			}
+		]);
+		await expect(
+			program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				numbers: [1, 2, 3]
+			})
+		).resolves.toEqual({ total: 13, text: 'a"b\\c\n\t' });
+		await expect(
+			program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				numbers: []
+			})
+		).resolves.toEqual({ total: 105, text: 'hello' });
+	}, 300_000);
 });

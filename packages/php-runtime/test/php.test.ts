@@ -134,29 +134,85 @@ echo "GOT:" . trim($line) . "\\n";
 	it('runs cases through the test compiler factory', async () => {
 		const { streams, output } = createStreams();
 		const config = host.createTestConfig(streams, defaultOptions);
-		const compiler = await config.phpTestCompilerFactory.create(
-			createContext(),
-			(input) => `payment(${JSON.stringify(input.type)}, ${input.base}, ${input.amount})`
-		);
+		const compiler = await config.phpTestCompilerFactory.create<
+			{ paymentSystem: string; base: number; amount: number },
+			number
+		>(createContext(), {
+			functionName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
+		});
 		const program = await compiler.compile(createContext(), [
 			{
 				filename: 'solution.php',
 				content: `<?php
-function payment($type, $base, $amount) {
-  if ($type === 'paypal') return $base + $amount;
-  if ($type === 'webmoney') return $base + 2 * $amount;
-  return $base * $amount;
+enum PaymentSystemType: string {
+    case PAYPAL = 'paypal';
+    case WEBMONEY = 'webmoney';
+    case CAT_BANK = 'cat-bank';
+}
+
+function payment(PaymentSystemType $type, int $base, int $amount): int {
+    return match ($type) {
+        PaymentSystemType::PAYPAL => $base + $amount,
+        PaymentSystemType::WEBMONEY => $base + 2 * $amount,
+        PaymentSystemType::CAT_BANK => $base * $amount,
+    };
 }
 echo "READY\\n";
 `
 			}
 		]);
 		await expect(
-			program.run(createContext(), { type: 'paypal', base: 10, amount: 5 })
+			program.run(createContext(), { paymentSystem: 'paypal', base: 10, amount: 5 })
 		).resolves.toBe(15);
 		await expect(
-			program.run(createContext(), { type: 'cat-bank', base: 10, amount: 5 })
+			program.run(createContext(), { paymentSystem: 'webmoney', base: 10, amount: 5 })
+		).resolves.toBe(20);
+		await expect(
+			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
 		).resolves.toBe(50);
 		expect(output()).toContain('READY');
+	});
+
+	it('converts JSON arguments and results for generic functions', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.phpTestCompilerFactory.create<
+			{ text: string; loud: boolean; prefix: string; numbers: number[] },
+			string
+		>(createContext(), {
+			functionName: 'format_value',
+			getArguments: ({ text, loud, prefix, numbers }) => [text, loud, prefix, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'sample.php',
+				content: `<?php
+function format_value(string $text, bool $loud, string $prefix, array $numbers): string {
+    $output = $prefix[0] . ($loud ? strtoupper($text) : $text);
+    foreach ($numbers as $number) {
+        $output .= ',' . $number;
+    }
+    return $output;
+}
+`
+			}
+		]);
+		await expect(
+			program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				prefix: '>',
+				numbers: [1, 2, 3]
+			})
+		).resolves.toBe('>a"b\\c\n\t,1,2,3');
+		await expect(
+			program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				prefix: '!',
+				numbers: []
+			})
+		).resolves.toBe('!HELLO');
 	});
 });

@@ -184,24 +184,13 @@ fn main() {
 	it('runs cases through the test compiler factory', async () => {
 		const { streams } = createStreams();
 		const config = host.createTestConfig(streams, defaultOptions);
-		const types: Record<string, string> = {
-			paypal: 'PaymentSystemType::PayPal',
-			webmoney: 'PaymentSystemType::WebMoney',
-			'cat-bank': 'PaymentSystemType::CatBank'
-		};
-		const compiler = await config.rustTestCompilerFactory.create(
-			createContext(),
-			(input: { paymentSystem: string; base: number; amount: number }) =>
-				`let str = payment(${types[input.paymentSystem]}, ${input.base}, ${input.amount}).to_string();
-  let output_content = str.as_bytes();`,
-			(result) => {
-				const number = Number.parseInt(result, 10);
-				if (Number.isNaN(number)) {
-					throw new Error(`Invalid result type: ${result}, expected number`);
-				}
-				return number;
-			}
-		);
+		const compiler = await config.rustTestCompilerFactory.create<
+			{ paymentSystem: 'paypal' | 'webmoney' | 'cat-bank'; base: number; amount: number },
+			number
+		>(createContext(), {
+			functionName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
+		});
 		const program = await compiler.compile(createContext(), [
 			{ filename: 'solution.rs', content: solutionCode }
 		]);
@@ -209,7 +198,57 @@ fn main() {
 			program.run(createContext(), { paymentSystem: 'paypal', base: 10, amount: 5 })
 		).resolves.toBe(15);
 		await expect(
+			program.run(createContext(), { paymentSystem: 'webmoney', base: 10, amount: 5 })
+		).resolves.toBe(20);
+		await expect(
 			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
 		).resolves.toBe(50);
-	}, 180_000);
+	}, 240_000);
+
+	it('converts JSON arguments and results for generic functions', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.rustTestCompilerFactory.create<
+			{ text: string; loud: boolean; prefix: string; numbers: number[] },
+			string
+		>(createContext(), {
+			functionName: 'format_value',
+			getArguments: ({ text, loud, prefix, numbers }) => [text, loud, prefix, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'solution.rs',
+				content: `fn format_value(
+    text: String,
+    loud: bool,
+    prefix: String,
+    numbers: Vec<i64>,
+) -> String {
+    let value = if loud { text.to_uppercase() } else { text };
+    let mut output = prefix.chars().next().map(|c| c.to_string()).unwrap_or_default();
+    output.push_str(&value);
+    for number in numbers {
+        output.push_str(&format!(",{}", number));
+    }
+    output
+}`
+			}
+		]);
+		await expect(
+			program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				prefix: '>',
+				numbers: [1, 2, 3]
+			})
+		).resolves.toBe('>a"b\\c\n\t,1,2,3');
+		await expect(
+			program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				prefix: '!',
+				numbers: []
+			})
+		).resolves.toBe('!HELLO');
+	}, 300_000);
 });

@@ -15,10 +15,13 @@ export const factory: RemoteTestCompilerFactory<Input, Output> = makeRemoteTestC
 			webmoney: 1,
 			'cat-bank': 2
 		};
-		return goTestCompilerFactory.create(
-			ctx,
-			({ paymentSystem, amount, base }) =>
-				`solution.Payment(solution.SystemType(${GO_PAYMENT_SYSTEM_TYPES[paymentSystem]}), ${base}, ${amount})`
-		);
+		return goTestCompilerFactory.create<Input, Output>(ctx, {
+			functionName: 'solution.Payment',
+			getArguments: ({ paymentSystem, base, amount }) => [
+				GO_PAYMENT_SYSTEM_TYPES[paymentSystem],
+				base,
+				amount
+			]
+		});
 	}
 );

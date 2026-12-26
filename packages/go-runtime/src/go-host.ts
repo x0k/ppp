@@ -1,4 +1,4 @@
-import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
+import type { File, Program, RuntimeCompilerFactory } from 'libs/compiler';
 import type { Context } from 'libs/context';
 import { cache, createCachedFetch as createFetch } from 'libs/fetch';
 import { hashString } from 'libs/hash';
@@ -12,6 +12,7 @@ import { makeGoEvaluatorFactory } from './go-evaluator-factory.js';
 import { makeGoExecutorFactory } from './go-executor-factory.js';
 import { GoProgram } from './go-program.js';
 import { GoTestProgram } from './go-test-program.js';
+import { createGoTestHarnessCode } from './test-harness.js';
 import type { CompilerFactory as GoModuleCompilerFactory } from './model.js';
 import type { GoOptions } from './options.js';
 
@@ -19,7 +20,18 @@ export interface GoHostAssets {
 	compilerWasmUrl: string;
 }
 
-export type GenerateCaseExecutionCode<I> = (input: I) => string;
+export interface GoTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
+
+function goPackageName(files: File[]): string {
+	const match = /^\s*package\s+([A-Za-z_][A-Za-z0-9_]*)/m.exec(files[0]?.content ?? '');
+	if (!match) {
+		throw new Error('Go test source must declare a package');
+	}
+	return match[1];
+}
 
 async function loadGoCompiler(ctx: Context, wasmUrl: string): Promise<GoModuleCompilerFactory> {
 	const fetcher = createFetch(await cache('go-cache@', await hashString(wasmUrl)));
@@ -43,21 +55,21 @@ export class GoTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		generateCaseExecutionCode: GenerateCaseExecutionCode<I>
+		{ functionName, getArguments = (input: I) => [input] }: GoTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
-		class TestProgram extends GoTestProgram<I, O> {
-			protected override generateCaseExecutionCode(input: I): string {
-				return generateCaseExecutionCode(input);
-			}
-		}
 		const compilerModuleFactory = await loadGoCompiler(ctx, this.assets.compilerWasmUrl);
-		const goEvaluatorFactory = makeGoEvaluatorFactory<O>(
+		const goEvaluatorFactory = makeGoEvaluatorFactory<string>(
 			makeGoCompilerFactory(compilerModuleFactory, this.options)
 		);
 		this.logger.info(`Loaded ${this.assets.compilerWasmUrl}`);
 		return {
 			compile: async (ctx, files) => {
-				return new TestProgram(await goEvaluatorFactory(ctx, this.streams, files));
+				const harnessFile: File = {
+					filename: '_ppp_test_harness.go',
+					content: createGoTestHarnessCode(goPackageName(files))
+				};
+				const program = await goEvaluatorFactory(ctx, this.streams, [...files, harnessFile]);
+				return new GoTestProgram<I, O>(program, functionName, getArguments);
 			}
 		};
 	}

@@ -9,8 +9,8 @@ import type { Input, Output } from '../../tests-data';
 export const factory: RemoteTestCompilerFactory<Input, Output> = makeRemoteTestCompilerFactory(
 	Worker,
 	(ctx, { pythonTestCompilerFactory }: PythonTestWorkerConfig) =>
-		pythonTestCompilerFactory.create(
-			ctx,
-			({ paymentSystem, amount, base }) => `payment("${paymentSystem}", ${base}, ${amount})`
-		)
+		pythonTestCompilerFactory.create<Input, Output>(ctx, {
+			functionName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
+		})
 );

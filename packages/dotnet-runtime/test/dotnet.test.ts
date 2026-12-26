@@ -288,29 +288,13 @@ public class Program
 	it('runs cases through the test compiler factory', async () => {
 		const { streams } = createStreams();
 		const config = host.createTestConfig(streams, defaultOptions);
-		const definitions = `struct Args {
-  [JsonPropertyName("base")]
-  public int Base { get; set; }
-  [JsonPropertyName("amount")]
-  public int Amount { get; set; }
-
-  [JsonPropertyName("paymentSystem")]
-  public string SystemType { get; set; }
-}`;
-		const executionCode = `var args = JsonSerializer.Deserialize<Args>(jsonArguments);
-var type = args.SystemType switch {
-  "paypal" => SystemType.PayPal,
-  "webmoney" => SystemType.WebMoney,
-  "cat-bank" => SystemType.CatBank,
-  _ => throw new System.Exception("Unknown payment type")
-};
-var result = Solution.Payment(type, args.Base, args.Amount);
-`;
-		const compiler = await config.dotnetTestCompilerFactory.create(createContext(), {
-			executionCode: config.makeExecutionCode({
-				additionalDefinitions: definitions,
-				executionCode
-			})
+		const compiler = await config.dotnetTestCompilerFactory.create<
+			{ paymentSystem: string; base: number; amount: number },
+			number
+		>(createContext(), {
+			typeFullName: 'Solution',
+			methodName: 'Payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
 		});
 		const program = await compiler.compile(createContext(), [
 			{ filename: 'Solution.cs', content: solutionCode }
@@ -318,6 +302,9 @@ var result = Solution.Payment(type, args.Base, args.Amount);
 		await expect(
 			program.run(createContext(), { paymentSystem: 'paypal', base: 10, amount: 5 })
 		).resolves.toBe(15);
+		await expect(
+			program.run(createContext(), { paymentSystem: 'webmoney', base: 10, amount: 5 })
+		).resolves.toBe(20);
 		await expect(
 			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
 		).resolves.toBe(50);

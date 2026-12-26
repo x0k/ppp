@@ -16,7 +16,10 @@ export interface PhpHostAssets {
 	phpWasmUrl: string;
 }
 
-export type GenerateCaseExecutionCode<I> = (input: I) => string;
+export interface PhpTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
 
 async function loadPhp(
 	ctx: Context,
@@ -55,17 +58,18 @@ export class PhpTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		generateCaseExecutionCode: GenerateCaseExecutionCode<I>
+		{ functionName, getArguments = (input: I) => [input] }: PhpTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
-		class TestProgram extends PHPTestProgram<I, O> {
-			protected override caseExecutionCode(data: I): string {
-				return generateCaseExecutionCode(data);
-			}
-		}
 		const php = await loadPhp(ctx, this.streams, this.logger, this.assets, this.options);
 		return {
 			compile: async (ctx, files) => {
-				const program = new TestProgram(this.streams, php, files);
+				const program = new PHPTestProgram<I, O>(
+					this.streams,
+					php,
+					files,
+					functionName,
+					getArguments
+				);
 				ctx.onCancel(() => {
 					program[Symbol.dispose]();
 				});

@@ -15,7 +15,10 @@ export interface RubyHostAssets {
 	rubyWasmUrl: string;
 }
 
-export type GenerateCaseExecutionCode<I> = (input: I) => string;
+export interface RubyTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
 
 async function loadRubyWasmModule(
 	ctx: Context,
@@ -43,13 +46,8 @@ export class RubyTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		generateCaseExecutionCode: GenerateCaseExecutionCode<I>
+		{ functionName, getArguments = (input: I) => [input] }: RubyTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
-		class TestProgram extends RubyTestProgram<I, O> {
-			protected override caseExecutionCode(input: I): string {
-				return generateCaseExecutionCode(input);
-			}
-		}
 		const rubyWasmModule = await loadRubyWasmModule(ctx, this.logger, this.assets);
 		return {
 			compile: async (ctx, files) => {
@@ -58,7 +56,7 @@ export class RubyTestCompilerFactory {
 				// Load the entry from the VM filesystem instead of evaluating it
 				// inline, so require_relative works across the program files.
 				await inContext(ctx, vm.evalAsync(`load '${entry}'`));
-				return new TestProgram(vm);
+				return new RubyTestProgram<I, O>(vm, functionName, getArguments);
 			}
 		};
 	}

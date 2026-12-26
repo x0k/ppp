@@ -64,12 +64,11 @@ def payment(
   base: int,
   amount: int
 ) -> int:
-  value = type.value if isinstance(type, PaymentSystemType) else type
-  if value == PaymentSystemType.PAYPAL.value:
+  if type == PaymentSystemType.PAYPAL:
     return base + amount
-  elif value == PaymentSystemType.WEBMONEY.value:
+  elif type == PaymentSystemType.WEBMONEY:
     return base + 2 * amount
-  elif value == PaymentSystemType.CAT_BANK.value:
+  elif type == PaymentSystemType.CAT_BANK:
     return base * amount
   raise ValueError("Unknown payment type")
 `;
@@ -118,11 +117,13 @@ print("GOT:" + line)`
 	it('runs cases through the test compiler factory', async () => {
 		const { streams } = createStreams();
 		const config = host.createTestConfig(streams, defaultOptions);
-		const compiler = await config.pythonTestCompilerFactory.create(
-			createContext(),
-			(input: { paymentSystem: string; base: number; amount: number }) =>
-				`payment("${input.paymentSystem}", ${input.base}, ${input.amount})`
-		);
+		const compiler = await config.pythonTestCompilerFactory.create<
+			{ paymentSystem: string; base: number; amount: number },
+			number
+		>(createContext(), {
+			functionName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
+		});
 		const program = await compiler.compile(createContext(), [
 			{ filename: 'solution.py', content: solutionCode }
 		]);
@@ -135,10 +136,55 @@ print("GOT:" + line)`
 		).toBe(15);
 		expect(
 			await program.run(createContext(), {
+				paymentSystem: 'webmoney',
+				base: 10,
+				amount: 5
+			})
+		).toBe(20);
+		expect(
+			await program.run(createContext(), {
 				paymentSystem: 'cat-bank',
 				base: 10,
 				amount: 5
 			})
 		).toBe(50);
+	}, 120_000);
+
+	it('converts JSON arguments and results for generic functions', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.pythonTestCompilerFactory.create<
+			{ text: string; loud: boolean; prefix: string; numbers: number[] },
+			string
+		>(createContext(), {
+			functionName: 'format_value',
+			getArguments: ({ text, loud, prefix, numbers }) => [text, loud, prefix, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'sample.py',
+				content: `def format_value(text: str, loud: bool, prefix: str, numbers: list[int]) -> str:
+    output = prefix[0] + (text.upper() if loud else text)
+    for number in numbers:
+        output += ',' + str(number)
+    return output`
+			}
+		]);
+		expect(
+			await program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				prefix: '>',
+				numbers: [1, 2, 3]
+			})
+		).toBe('>a"b\\c\n\t,1,2,3');
+		expect(
+			await program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				prefix: '!',
+				numbers: []
+			})
+		).toBe('!HELLO');
 	}, 120_000);
 });

@@ -5,21 +5,20 @@ import type { Context } from 'libs/context';
 import type { TestProgram } from 'libs/testing';
 
 import { phpEntryFile, phpFilePath } from './php-program';
+import { createPhpTestHarnessCall, PHP_TEST_HARNESS_CODE } from './test-harness.js';
 
-export abstract class PHPTestProgram<I, O> implements TestProgram<I, O> {
+export class PHPTestProgram<I, O> implements TestProgram<I, O> {
 	private result?: O;
 	private disposeOnMessage: () => Promise<void>;
 
 	constructor(
 		protected readonly streams: Streams,
 		protected readonly php: PHP,
-		protected readonly files: File[]
+		protected readonly files: File[],
+		protected readonly functionName: string,
+		protected readonly getArguments: (input: I) => unknown[]
 	) {
 		this.disposeOnMessage = php.onMessage(this.handleResult.bind(this));
-	}
-
-	protected caseExecutionCode(_input: I): string {
-		throw new Error('Not implemented');
 	}
 
 	protected transformCode(input: I) {
@@ -27,19 +26,17 @@ export abstract class PHPTestProgram<I, O> implements TestProgram<I, O> {
 		return [
 			'<?php',
 			`require '${entryPath}';`,
-			`post_message_to_js(json_encode(${this.caseExecutionCode(input)}));`
+			PHP_TEST_HARNESS_CODE,
+			`post_message_to_js(${createPhpTestHarnessCall(this.functionName, this.getArguments(input))});`
 		].join('\n');
 	}
 
-	protected transformResult(result: string): O {
-		return JSON.parse(result);
-	}
-
 	private handleResult(result: string) {
-		this.result = this.transformResult(result);
+		this.result = JSON.parse(result);
 	}
 
 	async run(_: Context, input: I): Promise<O> {
+		this.result = undefined;
 		for (const file of this.files) {
 			this.php.writeFile(phpFilePath(file), file.content);
 		}

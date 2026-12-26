@@ -17,8 +17,8 @@ import {
 import { DotnetProgram } from './dotnet-program.js';
 import { DotnetRuntimeFactory } from './dotnet-runtime-factory.js';
 import { DotnetTestProgram } from './dotnet-test-program.js';
-import { makeExecutionCode } from './execution-code-factory.js';
 import type { DotnetLibs, DotnetOptions } from './options.js';
+import { TEST_HARNESS_CODE } from './test-harness.js';
 
 export interface DotnetHostAssets {
 	dotnetUrl: string;
@@ -54,10 +54,10 @@ async function loadDotnetRuntime(
 	return { runtimeFactory };
 }
 
-export interface DotnetTestOptions {
-	typeFullName?: string;
-	methodName?: string;
-	executionCode: string;
+export interface DotnetTestOptions<I> {
+	typeFullName: string;
+	methodName: string;
+	getArguments?: (input: I) => unknown[];
 }
 
 export class DotnetTestCompilerFactory {
@@ -69,7 +69,7 @@ export class DotnetTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		{ typeFullName = 'test.Test', methodName = 'Execute', executionCode }: DotnetTestOptions
+		{ typeFullName, methodName, getArguments = (input: I) => [input] }: DotnetTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
 		const { runtimeFactory } = await loadDotnetRuntime(
 			ctx,
@@ -81,9 +81,9 @@ export class DotnetTestCompilerFactory {
 			async compile(ctx, files) {
 				const runtime = runtimeFactory.create(ctx, [
 					...files,
-					{ filename: 'execution', content: executionCode }
+					{ filename: 'TestHarness.cs', content: TEST_HARNESS_CODE }
 				]);
-				return new DotnetTestProgram<I, O>(typeFullName, methodName, runtime);
+				return new DotnetTestProgram<I, O>(typeFullName, methodName, getArguments, runtime);
 			}
 		};
 	}
@@ -91,7 +91,6 @@ export class DotnetTestCompilerFactory {
 
 export interface DotnetTestWorkerConfig {
 	dotnetTestCompilerFactory: DotnetTestCompilerFactory;
-	makeExecutionCode: typeof makeExecutionCode;
 }
 
 export interface DotnetHost {
@@ -112,8 +111,7 @@ export function createDotnetHost(assets: DotnetHostAssets): DotnetHost {
 		},
 		createTestConfig(host, options) {
 			return {
-				dotnetTestCompilerFactory: new DotnetTestCompilerFactory(assets, host, options),
-				makeExecutionCode
+				dotnetTestCompilerFactory: new DotnetTestCompilerFactory(assets, host, options)
 			};
 		}
 	};

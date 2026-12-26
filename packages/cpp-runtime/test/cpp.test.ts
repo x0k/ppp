@@ -137,16 +137,17 @@ int main() {
 		const { streams } = createStreams();
 		const config = host.createTestConfig(streams, defaultOptions);
 		const types = {
-			paypal: 'SystemType::PayPal',
-			webmoney: 'SystemType::WebMoney',
-			'cat-bank': 'SystemType::CatBank'
+			paypal: 0,
+			webmoney: 1,
+			'cat-bank': 2
 		} as const;
-		const compiler = await config.cppTestCompilerFactory.create(
-			createContext(),
-			(input: { paymentSystem: keyof typeof types; base: number; amount: number }) =>
-				`output_content = std::to_string(Solution::payment(${types[input.paymentSystem]}, ${input.base}, ${input.amount}));`,
-			(result) => Number.parseInt(result, 10)
-		);
+		const compiler = await config.cppTestCompilerFactory.create<
+			{ paymentSystem: keyof typeof types; base: number; amount: number },
+			number
+		>(createContext(), {
+			functionName: 'Solution::payment',
+			getArguments: ({ paymentSystem, base, amount }) => [types[paymentSystem], base, amount]
+		});
 		const program = await compiler.compile(createContext(), [
 			{ filename: 'solution.cpp', content: solutionCode }
 		]);
@@ -154,7 +155,65 @@ int main() {
 			program.run(createContext(), { paymentSystem: 'paypal', base: 10, amount: 5 })
 		).resolves.toBe(15);
 		await expect(
+			program.run(createContext(), { paymentSystem: 'webmoney', base: 10, amount: 5 })
+		).resolves.toBe(20);
+		await expect(
 			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
 		).resolves.toBe(50);
 	}, 120_000);
+
+	it('converts JSON arguments and results for generic functions', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.cppTestCompilerFactory.create<
+			{ text: string; loud: boolean; prefix: string; numbers: number[] },
+			string
+		>(createContext(), {
+			functionName: 'format_value',
+			getArguments: ({ text, loud, prefix, numbers }) => [text, loud, prefix, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'sample.cpp',
+				content: `#include <cctype>
+#include <string>
+#include <vector>
+
+std::string format_value(
+  const std::string& text,
+  bool loud,
+  const std::string& prefix,
+  const std::vector<int>& numbers
+) {
+  std::string value = text;
+  if (loud) {
+    for (char& character : value) {
+      character = std::toupper(static_cast<unsigned char>(character));
+    }
+  }
+  std::string output = prefix.substr(0, 1) + value;
+  for (int number : numbers) {
+    output += "," + std::to_string(number);
+  }
+  return output;
+}`
+			}
+		]);
+		await expect(
+			program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				prefix: '>',
+				numbers: [1, 2, 3]
+			})
+		).resolves.toBe('>a"b\\c\n\t,1,2,3');
+		await expect(
+			program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				prefix: '!',
+				numbers: []
+			})
+		).resolves.toBe('!HELLO');
+	}, 180_000);
 });

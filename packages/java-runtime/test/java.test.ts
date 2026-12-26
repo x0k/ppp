@@ -176,29 +176,13 @@ class Program {
 	it('runs cases through the test compiler factory', async () => {
 		const { streams } = createStreams();
 		const config = host.createTestConfig(streams, defaultOptions);
-		const types: Record<string, string> = {
-			paypal: 'PAY_PAL',
-			webmoney: 'WEB_MONEY',
-			'cat-bank': 'CAT_BANK'
-		};
-		const compiler = await config.javaTestCompilerFactory.create(createContext(), {
-			classDefinitions: `static native String getSystemType();
-  static native int getBase();
-  static native int getAmount();
-  static native void saveResult(int result);`,
-			mainMethodBody: `saveResult(Solution.payment(
-      SystemType.valueOf(getSystemType()),
-      getBase(),
-      getAmount()
-    ));`,
-			nativesFactory: (input: { paymentSystem: string; base: number; amount: number }, save) => ({
-				'getSystemType()Ljava/lang/String;': (t: {
-					getBsCl(): Parameters<typeof config.util.initString>[0];
-				}) => config.util.initString(t.getBsCl(), types[input.paymentSystem]),
-				'getBase()I': () => input.base,
-				'getAmount()I': () => input.amount,
-				'saveResult(I)V': (_: never, result: number) => save(result)
-			})
+		const compiler = await config.javaTestCompilerFactory.create<
+			{ paymentSystem: string; base: number; amount: number },
+			number
+		>(createContext(), {
+			className: 'Solution',
+			methodName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
 		});
 		const program = await compiler.compile(createContext(), [
 			{ filename: 'Solution.java', content: solutionCode }
@@ -207,7 +191,56 @@ class Program {
 			program.run(createContext(), { paymentSystem: 'paypal', base: 10, amount: 5 })
 		).resolves.toBe(15);
 		await expect(
+			program.run(createContext(), { paymentSystem: 'webmoney', base: 10, amount: 5 })
+		).resolves.toBe(20);
+		await expect(
 			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
 		).resolves.toBe(50);
+	}, 180_000);
+
+	it('converts JSON arguments and results for generic methods', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.javaTestCompilerFactory.create<
+			{ text: string; loud: boolean; prefix: string; numbers: number[] },
+			string
+		>(createContext(), {
+			className: 'Sample',
+			methodName: 'format',
+			getArguments: ({ text, loud, prefix, numbers }) => [text, loud, prefix, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'Sample.java',
+				content: `class Sample {
+  public static String format(String text, boolean loud, String prefix, int[] numbers) {
+    StringBuilder builder = new StringBuilder();
+    builder.append(prefix.charAt(0));
+    builder.append(loud ? text.toUpperCase() : text);
+    for (int number : numbers) {
+      builder.append(',');
+      builder.append(number);
+    }
+    return builder.toString();
+  }
+}`
+			}
+		]);
+		await expect(
+			program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				prefix: '>',
+				numbers: [1, 2, 3]
+			})
+		).resolves.toBe('>a"b\\c\n\t,1,2,3');
+		await expect(
+			program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				prefix: '!',
+				numbers: []
+			})
+		).resolves.toBe('!HELLO');
 	}, 180_000);
 });

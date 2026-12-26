@@ -18,8 +18,10 @@ export interface CppHostAssets {
 	sysrootUrl: string;
 }
 
-export type GenerateOutputContentCode<I> = (input: I) => string;
-export type TransformResult<O> = (result: string) => O;
+export interface CppTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
 
 async function loadCppCompiler(
 	ctx: Context,
@@ -53,22 +55,13 @@ export class CppTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		generateOutputContentCode: GenerateOutputContentCode<I>,
-		transformResult: TransformResult<O>
+		{ functionName, getArguments = (input: I) => [input] }: CppTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
-		class TestProgram extends CppTestProgram<I, O> {
-			protected override generateOutputContentCode(input: I): string {
-				return generateOutputContentCode(input);
-			}
-			protected override transformResult(data: string): O {
-				return transformResult(data);
-			}
-		}
 		const compiler = await loadCppCompiler(ctx, this.streams, this.assets, this.options);
 		const streams = this.streams;
 		return {
 			compile: async (_, files) => {
-				return new TestProgram(files, compiler, streams);
+				return new CppTestProgram<I, O>(files, compiler, streams, functionName, getArguments);
 			}
 		};
 	}

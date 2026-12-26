@@ -149,11 +149,13 @@ func main() {
 			webmoney: 1,
 			'cat-bank': 2
 		};
-		const compiler = await config.goTestCompilerFactory.create(
-			createContext(),
-			(input: { paymentSystem: string; base: number; amount: number }) =>
-				`solution.Payment(solution.SystemType(${types[input.paymentSystem]}), ${input.base}, ${input.amount})`
-		);
+		const compiler = await config.goTestCompilerFactory.create<
+			{ paymentSystem: string; base: number; amount: number },
+			number
+		>(createContext(), {
+			functionName: 'solution.Payment',
+			getArguments: ({ paymentSystem, base, amount }) => [types[paymentSystem], base, amount]
+		});
 		const program = await compiler.compile(createContext(), [
 			{ filename: 'solution.go', content: solutionCode }
 		]);
@@ -161,7 +163,62 @@ func main() {
 			program.run(createContext(), { paymentSystem: 'paypal', base: 10, amount: 5 })
 		).resolves.toBe(15);
 		await expect(
+			program.run(createContext(), { paymentSystem: 'webmoney', base: 10, amount: 5 })
+		).resolves.toBe(20);
+		await expect(
 			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
 		).resolves.toBe(50);
+	}, 120_000);
+
+	it('converts JSON arguments and results for generic functions', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.goTestCompilerFactory.create<
+			{ text: string; loud: boolean; prefix: string; numbers: number[] },
+			string
+		>(createContext(), {
+			functionName: 'solution.FormatValue',
+			getArguments: ({ text, loud, prefix, numbers }) => [text, loud, prefix, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'sample.go',
+				content: `package solution
+
+import (
+	"strconv"
+	"strings"
+)
+
+func FormatValue(text string, loud bool, prefix string, numbers []int) string {
+	value := text
+	if loud {
+		value = strings.ToUpper(value)
+	}
+	output := prefix[:1] + value
+	for _, number := range numbers {
+		output += "," + strconv.Itoa(number)
+	}
+	return output
+}
+`
+			}
+		]);
+		await expect(
+			program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				prefix: '>',
+				numbers: [1, 2, 3]
+			})
+		).resolves.toBe('>a"b\\c\n\t,1,2,3');
+		await expect(
+			program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				prefix: '!',
+				numbers: []
+			})
+		).resolves.toBe('!HELLO');
 	}, 120_000);
 });

@@ -5,28 +5,13 @@ import Worker from '#lib/runtime/zig/test-worker.ts?worker';
 import type { ZigTestWorkerConfig } from 'zig-runtime';
 
 import type { Input, Output } from '../../tests-data';
-import type { PaymentSystemType } from '../../reference';
 
 export const factory: RemoteTestCompilerFactory<Input, Output> = makeRemoteTestCompilerFactory(
 	Worker,
 	(ctx, { zigTestCompilerFactory }: ZigTestWorkerConfig) => {
-		const ZIG_PAYMENT_SYSTEM_TYPES: Record<PaymentSystemType, string> = {
-			paypal: '.paypal',
-			webmoney: '.webmoney',
-			'cat-bank': '.cat_bank'
-		};
-		return zigTestCompilerFactory.create(
-			ctx,
-			({ paymentSystem, amount, base }) =>
-				`var buf: [64]u8 = undefined;
-  const output_content = try std.fmt.bufPrint(&buf, "{d}", .{payment(${ZIG_PAYMENT_SYSTEM_TYPES[paymentSystem]}, ${base}, ${amount})});`,
-			(result) => {
-				const r = parseInt(result, 10);
-				if (isNaN(r)) {
-					throw new Error(`Invalid result type: ${result}, expected number`);
-				}
-				return r;
-			}
-		);
+		return zigTestCompilerFactory.create<Input, Output>(ctx, {
+			functionName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
+		});
 	}
 );

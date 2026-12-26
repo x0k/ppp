@@ -16,8 +16,10 @@ export interface RustHostAssets {
 	libs: Record<string, string>;
 }
 
-export type GenerateOutputContentCode<I> = (input: I) => string;
-export type TransformResult<O> = (result: string) => O;
+export interface RustTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
 
 async function loadRustCompiler(
 	ctx: Context,
@@ -60,22 +62,13 @@ export class RustTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		generateOutputContentCode: GenerateOutputContentCode<I>,
-		transformResult: TransformResult<O>
+		{ functionName, getArguments = (input: I) => [input] }: RustTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
-		class TestProgram extends RustTestProgram<I, O> {
-			protected override generateOutputContentCode(input: I): string {
-				return generateOutputContentCode(input);
-			}
-			protected override transformResult(data: string): O {
-				return transformResult(data);
-			}
-		}
 		const { miriModule, libs } = await loadRustCompiler(ctx, this.logger, this.assets);
 		const wasi = createWASI(this.streams, libs, this.options);
 		return {
 			async compile(_, files) {
-				return new TestProgram(files, wasi, miriModule, 'case_output');
+				return new RustTestProgram<I, O>(files, wasi, miriModule, functionName, getArguments);
 			}
 		};
 	}

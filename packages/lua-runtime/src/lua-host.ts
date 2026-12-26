@@ -15,8 +15,10 @@ export interface LuaHostAssets {
 	glueWasmUrl: string;
 }
 
-export type CaseExecutionCode<I> = (input: I) => string;
-export type TransformResult<O> = (result: unknown) => O;
+export interface LuaTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
 
 async function loadLuaRuntime(
 	ctx: Context,
@@ -45,21 +47,18 @@ export class LuaTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		caseExecutionCode: CaseExecutionCode<I>,
-		transformResult: TransformResult<O>
+		{ functionName, getArguments = (input: I) => [input] }: LuaTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
-		class TestProgram extends LuaTestProgram<I, O> {
-			protected override caseExecutionCode(input: I): string {
-				return caseExecutionCode(input);
-			}
-			protected override transformResult(result: unknown): O {
-				return transformResult(result);
-			}
-		}
 		const runtime = await loadLuaRuntime(ctx, this.logger, this.streams, this.assets, this.options);
 		return {
 			async compile(_, files) {
-				return new TestProgram(runtime.factory, runtime.engine, files);
+				return new LuaTestProgram<I, O>(
+					runtime.factory,
+					runtime.engine,
+					files,
+					functionName,
+					getArguments
+				);
 			}
 		};
 	}

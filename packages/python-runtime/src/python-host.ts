@@ -13,7 +13,10 @@ export interface PythonHostAssets {
 	indexUrl: string;
 }
 
-export type GenerateCaseExecutionCode<I> = (input: I) => string;
+export interface PythonTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
 
 export class PythonTestCompilerFactory {
 	protected readonly logger: Logger;
@@ -28,18 +31,13 @@ export class PythonTestCompilerFactory {
 
 	async create<I, O>(
 		ctx: Context,
-		generateCaseExecutionCode: GenerateCaseExecutionCode<I>
+		{ functionName, getArguments = (input: I) => [input] }: PythonTestOptions<I>
 	): Promise<TestCompiler<I, O>> {
-		class TestProgram extends PyTestProgram<I, O> {
-			protected override caseExecutionCode(data: I): string {
-				return generateCaseExecutionCode(data);
-			}
-		}
 		const pyRuntime = await pyRuntimeFactory(ctx, this.streams, this.assets.indexUrl, this.options);
 		this.logger.info(`Loaded ${this.assets.indexUrl}`);
 		return {
 			async compile(_, files) {
-				return new TestProgram(pyRuntime, files);
+				return new PyTestProgram<I, O>(pyRuntime, files, functionName, getArguments);
 			}
 		};
 	}

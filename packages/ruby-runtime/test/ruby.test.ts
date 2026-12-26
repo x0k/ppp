@@ -117,11 +117,13 @@ puts "GOT:#{line&.strip}"`
 	it('runs cases through the test compiler factory', async () => {
 		const { streams } = createStreams();
 		const config = host.createTestConfig(streams, defaultOptions);
-		const compiler = await config.rubyTestCompilerFactory.create(
-			createContext(),
-			(input: { paymentSystem: string; base: number; amount: number }) =>
-				`payment("${input.paymentSystem}", ${input.base}, ${input.amount})`
-		);
+		const compiler = await config.rubyTestCompilerFactory.create<
+			{ paymentSystem: string; base: number; amount: number },
+			number
+		>(createContext(), {
+			functionName: 'payment',
+			getArguments: ({ paymentSystem, base, amount }) => [paymentSystem, base, amount]
+		});
 		const program = await compiler.compile(createContext(), [
 			{ filename: 'solution.rb', content: solutionCode }
 		]);
@@ -134,5 +136,43 @@ puts "GOT:#{line&.strip}"`
 		await expect(
 			program.run(createContext(), { paymentSystem: 'cat-bank', base: 10, amount: 5 })
 		).resolves.toBe(50);
+	}, 90_000);
+
+	it('converts JSON arguments and results for generic functions', async () => {
+		const { streams } = createStreams();
+		const config = host.createTestConfig(streams, defaultOptions);
+		const compiler = await config.rubyTestCompilerFactory.create<
+			{ text: string; loud: boolean; prefix: string; numbers: number[] },
+			string
+		>(createContext(), {
+			functionName: 'format_value',
+			getArguments: ({ text, loud, prefix, numbers }) => [text, loud, prefix, numbers]
+		});
+		const program = await compiler.compile(createContext(), [
+			{
+				filename: 'sample.rb',
+				content: `def format_value(text, loud, prefix, numbers)
+  output = prefix[0] + (loud ? text.upcase : text)
+  numbers.each { |number| output += "," + number.to_s }
+  output
+end`
+			}
+		]);
+		await expect(
+			program.run(createContext(), {
+				text: 'a"b\\c\n\t',
+				loud: false,
+				prefix: '>',
+				numbers: [1, 2, 3]
+			})
+		).resolves.toBe('>a"b\\c\n\t,1,2,3');
+		await expect(
+			program.run(createContext(), {
+				text: 'hello',
+				loud: true,
+				prefix: '!',
+				numbers: []
+			})
+		).resolves.toBe('!HELLO');
 	}, 90_000);
 });
