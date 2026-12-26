@@ -9,4 +9,4 @@ const libsUrls = import.meta.glob('/node_modules/rust-runtime/dist/lib/*', {
 
 const libs = Object.fromEntries(Object.entries(libsUrls).map(([lib, url]) => [lib.slice(36), url]));
 
-export const rustHost = createRustHost({ miriWasmUrl, libs });
+export const host = createRustHost({ miriWasmUrl, libs });

@@ -298,7 +298,7 @@ const ALL_LIBS = [...MINIMAL_LIBS, ...EXTRA_LIBS];
 
 export const LIBS = ALL_LIBS;
 
-export const dotnetHost = createDotnetHost({
+export const host = createDotnetHost({
 	dotnetUrl,
 	libs: {
 		minimal: MINIMAL_LIBS,

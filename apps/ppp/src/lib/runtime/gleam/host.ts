@@ -6,4 +6,4 @@ const stdlibIndexUrl = new URL(
 	globalThis.location.origin
 ).toString();
 
-export const gleamHost = createGleamHost({ compilerWasmUrl, stdlibIndexUrl });
+export const host = createGleamHost({ compilerWasmUrl, stdlibIndexUrl });

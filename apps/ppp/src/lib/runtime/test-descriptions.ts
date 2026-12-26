@@ -2,8 +2,8 @@ import type { Component } from 'svelte';
 
 import { Language } from '#lib/language.ts';
 
-import JsDescription from './js/description.svelte';
-import TsDescription from './ts/description.svelte';
+import JsDescription from './javascript/description.svelte';
+import TsDescription from './typescript/description.svelte';
 import PhpDescription from './php/description.svelte';
 import PyDescription from './python/description.svelte';
 import GoDescription from './go/description.svelte';

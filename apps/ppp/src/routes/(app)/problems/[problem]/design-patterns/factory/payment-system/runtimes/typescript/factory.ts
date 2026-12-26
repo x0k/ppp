@@ -1,6 +1,6 @@
 import { makeRemoteTestCompilerFactory, type RemoteTestCompilerFactory } from 'libs/testing/actor';
 
-import Worker from '#lib/runtime/ts/test-worker.ts?worker';
+import Worker from '#lib/runtime/typescript/test-worker.ts?worker';
 
 import type { TsTestWorkerConfig } from 'typescript-runtime';
 

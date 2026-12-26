@@ -5,4 +5,4 @@ const indexUrl = new URL(
 	globalThis.location.origin
 ).toString();
 
-export const pythonHost = createPythonHost({ indexUrl });
+export const host = createPythonHost({ indexUrl });

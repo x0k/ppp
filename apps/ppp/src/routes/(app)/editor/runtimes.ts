@@ -2,9 +2,9 @@ import { makeRemoteCompilerFactory, type RemoteCompilerFactory } from 'libs/comp
 
 import { Language } from '#lib/language.ts';
 import PhpWorker from '#lib/runtime/php/worker.ts?worker';
-import TsWorker from '#lib/runtime/ts/worker.ts?worker';
+import TsWorker from '#lib/runtime/typescript/worker.ts?worker';
 import PythonWorker from '#lib/runtime/python/worker.ts?worker';
-import JsWorker from '#lib/runtime/js/worker.ts?worker';
+import JsWorker from '#lib/runtime/javascript/worker.ts?worker';
 import GoWorker from '#lib/runtime/go/worker.ts?worker';
 import RustWorker from '#lib/runtime/rust/worker.ts?worker';
 import GleamWorker from '#lib/runtime/gleam/worker.ts?worker';
