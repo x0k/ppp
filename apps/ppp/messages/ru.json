@@ -135,5 +135,9 @@
 	"lua_trace_allocations": "отслеживать выделения памяти",
 	"lua_trace_allocations_description": "отслеживать выделения памяти Lua, чтобы можно было проверять её использование",
 	"lua_function_timeout": "таймаут функции (мс)",
-	"lua_function_timeout_description": "максимальное время в миллисекундах, которое может выполняться вызванная из JavaScript функция Lua; 0 отключает таймаут"
+	"lua_function_timeout_description": "максимальное время в миллисекундах, которое может выполняться вызванная из JavaScript функция Lua; 0 отключает таймаут",
+	"runtime_download_confirmation_title": "Загрузить среду выполнения?",
+	"runtime_download_confirmation_message": "При первом использовании этой среды выполнения будет загружено примерно {size} ресурсов. Продолжить?",
+	"runtime_download_confirmation_continue": "Продолжить",
+	"runtime_download_confirmation_cancel": "Отмена"
 }

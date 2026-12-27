@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { collectPageErrors } from './helpers';
+import { collectPageErrors, confirmRuntimeDownload } from './helpers';
 
 const javascriptCode = `console.log(this === globalThis ? 'classic-script' : 'module-code');`;
 
@@ -89,6 +89,7 @@ test('saves and resets Python compiler options from settings', async ({ page }) 
 	await openEditor(page, 'python', 'Python', pythonCode);
 
 	await page.getByRole('button', { name: /Run/i }).click();
+	await confirmRuntimeDownload(page);
 	await expect(page.locator('.xterm-rows')).toContainText('optimize=0 debug=True dev=False', {
 		timeout: 120_000
 	});
@@ -134,6 +135,7 @@ test('saves and resets Go compiler options from settings', async ({ page }) => {
 	await openEditor(page, 'go', 'Go', goCode);
 
 	await page.getByRole('button', { name: /Run/i }).click();
+	await confirmRuntimeDownload(page);
 	await expect(page.locator('.xterm-rows')).toContainText('allocated 4194304 sum 499999500000', {
 		timeout: 120_000
 	});

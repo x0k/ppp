@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { openPaymentSystemSolution } from './helpers';
+import { confirmRuntimeDownload, openPaymentSystemSolution } from './helpers';
 
 const referenceCode = `const enum PaymentSystemType {
 	PayPal = 'paypal',
@@ -36,6 +36,7 @@ test('runs TypeScript payment system tests in the browser', async ({ page }) => 
 	const errors = await openPaymentSystemSolution(page, 'typescript', 'TypeScript', referenceCode);
 
 	await page.getByRole('button', { name: /Run/i }).click();
+	await confirmRuntimeDownload(page);
 	await expect(page.getByText('3/3')).toBeVisible({ timeout: 120_000 });
 	expect(errors).toEqual([]);
 });
@@ -56,6 +57,7 @@ test('runs a TypeScript program in the editor', async ({ page }) => {
 	await expect(page.locator('details.dropdown summary')).toContainText('TypeScript');
 
 	await page.getByRole('button', { name: /Run/i }).click();
+	await confirmRuntimeDownload(page);
 	await expect(page.locator('.xterm-rows')).toContainText('Hello, World!', { timeout: 120_000 });
 	expect(errors).toEqual([]);
 });

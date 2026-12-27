@@ -4,7 +4,13 @@
 	import { editor } from 'monaco-editor';
 	import { stringifyError } from 'libs/error';
 	import { createLogger } from 'libs/logger';
-	import { createContext, createRecoverableContext, withCancel, withTimeout } from 'libs/context';
+	import {
+		CanceledError,
+		createContext,
+		createRecoverableContext,
+		withCancel,
+		withTimeout
+	} from 'libs/context';
 	import { runTests, type TestCase, type TestCompiler } from 'libs/testing';
 	import type { ReadableStreamOfBytes } from 'libs/io';
 	import LucideInfo from '~icons/lucide/info';
@@ -25,6 +31,7 @@
 	import { DESCRIPTIONS } from '#lib/runtime/test-descriptions.ts';
 	import CompilerOptionsSettings from '#lib/runtime/compiler-options.svelte';
 	import { createCompilerOptionsState } from '#lib/runtime/compiler-options-state.svelte.ts';
+	import { createRuntimeLoadingState } from '#lib/runtime/runtime-loading.svelte.ts';
 	import Logo from '#lib/components/logo.svelte';
 	import Dropdown from '#lib/components/dropdown.svelte';
 	import ResizablePanel from '#lib/components/resizable-panel.svelte';
@@ -51,6 +58,7 @@
 		TabContent
 	} from '#lib/components/editor/panel/index.ts';
 	import { CheckBox, Number, Select } from '#lib/components/editor/controls/index.ts';
+	import RuntimeDownloadConfirmation from '#lib/components/editor/runtime-download-confirmation.svelte';
 	import { resolve } from '$app/paths';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -172,6 +180,7 @@
 		));
 	});
 	const terminalLogger = createLogger(terminal);
+	const runtimeLoading = createRuntimeLoadingState();
 
 	interface LoadedRuntime {
 		language: Language;
@@ -239,11 +248,13 @@
 		return withCancel(createContext());
 	});
 	$effect(() => () => compilerCtx[Symbol.dispose]());
+	$effect(() => () => runtimeLoading.reset());
 	$effect(() => {
 		inputMode;
 		compilerOptionsState.values[lang];
 		runtimes[lang];
 		compilerCtx.cancel();
+		runtimeLoading.reset();
 		status = 'stopped';
 	});
 	const programCtx = createRecoverableContext(() => withCancel(compilerCtx.ref));
@@ -252,6 +263,7 @@
 	async function handleRun() {
 		if (status === 'running') {
 			compilerCtx.cancel();
+			runtimeLoading.reset();
 			return;
 		}
 		const currentLang = lang;
@@ -261,15 +273,21 @@
 		terminal.reset();
 		try {
 			if (testCompiler === null) {
-				const testCompilerFactory = await getRuntimeLoader(currentLang).loadFactory();
-				if (compilerContext.signal.aborted) {
+				const loadedCompiler = await runtimeLoading.withLoading(currentLang, async () => {
+					const testCompilerFactory = await getRuntimeLoader(currentLang).loadFactory();
+					if (compilerContext.signal.aborted) {
+						return null;
+					}
+					return await testCompilerFactory(
+						compilerContext,
+						{ input, output: terminal },
+						JSON.stringify(compilerOptionsState.snapshot(currentLang))
+					);
+				});
+				if (loadedCompiler === undefined || loadedCompiler === null) {
 					return;
 				}
-				testCompiler = await testCompilerFactory(
-					compilerContext,
-					{ input, output: terminal },
-					JSON.stringify(compilerOptionsState.snapshot(currentLang))
-				);
+				testCompiler = loadedCompiler;
 			}
 			const testProgram = await testCompiler.compile(programCtxWithTimeout, [
 				{
@@ -279,6 +297,9 @@
 			]);
 			lastTestId = await runTests(programCtxWithTimeout, terminalLogger, testProgram, testCases);
 		} catch (err) {
+			if (err instanceof CanceledError) {
+				return;
+			}
 			console.error(err);
 			terminalLogger.error(stringifyError(err));
 		} finally {
@@ -443,3 +464,9 @@
 		<button>close</button>
 	</form>
 </dialog>
+
+<RuntimeDownloadConfirmation
+	confirmation={runtimeLoading.confirmation}
+	onContinue={() => runtimeLoading.approve()}
+	onCancel={() => runtimeLoading.cancel()}
+/>

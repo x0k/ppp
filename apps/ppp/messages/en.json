@@ -126,5 +126,9 @@
 	"lua_trace_allocations": "trace allocations",
 	"lua_trace_allocations_description": "track Lua memory allocations so memory usage can be inspected",
 	"lua_function_timeout": "function timeout (ms)",
-	"lua_function_timeout_description": "maximum time in milliseconds a Lua function called from JavaScript may run; 0 disables the timeout"
+	"lua_function_timeout_description": "maximum time in milliseconds a Lua function called from JavaScript may run; 0 disables the timeout",
+	"runtime_download_confirmation_title": "Download runtime?",
+	"runtime_download_confirmation_message": "This runtime will download about {size} of assets the first time it is used. Continue?",
+	"runtime_download_confirmation_continue": "Continue",
+	"runtime_download_confirmation_cancel": "Cancel"
 }
