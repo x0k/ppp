@@ -12,6 +12,7 @@ import { GleamModuleCompiler } from './gleam-module-compiler.js';
 import { GleamProgram, type GleamModule } from './gleam-program.js';
 import { GleamStdin, withGleamStdin } from './gleam-stdin.js';
 import type { GleamOptions } from './options.js';
+import { version } from './version.js';
 
 export interface GleamHostAssets {
 	compilerWasmUrl: string;
@@ -28,7 +29,7 @@ async function loadGleamCompiler(
 	options: GleamOptions
 ): Promise<GleamModuleCompiler> {
 	const fetcher = createFetch(
-		await cache('gleam-cache@', await hashString(assets.compilerWasmUrl))
+		await cache('gleam-cache@', await hashString(`${assets.compilerWasmUrl}|${version}`))
 	);
 	const compiler = new GleamModuleCompiler(
 		streams.out,
