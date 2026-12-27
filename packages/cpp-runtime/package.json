@@ -5,6 +5,7 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./clang.wasm": "./dist/cpp/clang.wasm",
 		"./lld.wasm": "./dist/cpp/lld.wasm",
@@ -12,6 +13,7 @@
 	},
 	"scripts": {
 		"check": "tsc",
+		"test": "vitest run",
 		"prebuild": "./artifacts.sh",
 		"build": "vite build",
 		"format": "oxfmt",
@@ -23,12 +25,16 @@
 	"devDependencies": {
 		"@bjorn3/browser_wasi_shim": "catalog:",
 		"@typescript/native": "npm:typescript@^7.1.2",
+		"@vitest/browser-playwright": "catalog:",
 		"browsercc": "0.1.1",
+		"playwright": "catalog:",
 		"typescript": "^6.0.3",
 		"vite": "catalog:",
-		"vite-plugin-dts": "catalog:"
+		"vite-plugin-dts": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"@bjorn3/browser_wasi_shim": "^0.4.0"
+		"@bjorn3/browser_wasi_shim": "^0.4.0",
+		"valibot": "catalog:"
 	}
 }

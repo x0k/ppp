@@ -21,13 +21,15 @@ import {
 } from '#libs/actor/index';
 import { writeToQueue, SharedQueue, createStreamsClient } from '#libs/sync/index';
 import type { File } from '#libs/compiler/index';
-import type { RemoteCompilerFactoryOptions } from '#libs/compiler/actor';
+import type { OptionsSchema, RemoteCompilerFactoryOptions } from '#libs/compiler/actor';
+import * as v from 'valibot';
 
 import type { TestProgram, TestCompiler } from './testing.js';
 
 export interface InitConfig {
 	buffer: ArrayBuffer | SharedArrayBuffer;
 	universalFactoryFunction: string;
+	options: string;
 }
 
 interface Handlers<I, O> {
@@ -58,13 +60,17 @@ async function evalEntity<T>(functionStr: string) {
 
 export type UniversalFactory<D, I, O> = (ctx: Context, data: D) => Promise<TestCompiler<I, O>>;
 
-export type TestCompilerSuperFactory<D, I, O> = (
+export type TestCompilerSuperFactory<D, I, O, Options> = (
 	ctx: Context,
-	streams: Streams,
-	universalFactory: UniversalFactory<D, I, O>
+	host: Streams,
+	universalFactory: UniversalFactory<D, I, O>,
+	options: Options
 ) => Promise<TestCompiler<I, O>>;
 
-class TestCompilerActor<D, I, O> extends Actor<Handlers<I, O>, string> implements Disposable {
+class TestCompilerActor<D, I, O, const TSchema extends OptionsSchema>
+	extends Actor<Handlers<I, O>, string>
+	implements Disposable
+{
 	protected compiler: TestCompiler<I, O> | null = null;
 	protected compilerCtx = createRecoverableContext(() => {
 		this.compiler = null;
@@ -79,10 +85,12 @@ class TestCompilerActor<D, I, O> extends Actor<Handlers<I, O>, string> implement
 
 	constructor(
 		connection: Connection<Incoming<I, O>, Outgoing<I, O>>,
-		superFactory: TestCompilerSuperFactory<D, I, O>
+		optionsSchema: TSchema,
+		superFactory: TestCompilerSuperFactory<D, I, O, v.InferOutput<TSchema>>
 	) {
 		const handlers: Handlers<I, O> = {
-			initialize: async ({ universalFactoryFunction, buffer }) => {
+			initialize: async ({ universalFactoryFunction, buffer, options }) => {
+				const parsedOptions = v.parse(optionsSchema, JSON.parse(options));
 				const universalFactory =
 					await evalEntity<UniversalFactory<D, I, O>>(universalFactoryFunction);
 				this.compiler = await superFactory(
@@ -96,7 +104,8 @@ class TestCompilerActor<D, I, O> extends Actor<Handlers<I, O>, string> implement
 							});
 						}
 					}),
-					universalFactory
+					universalFactory,
+					parsedOptions
 				);
 			},
 			destroy: () => {
@@ -143,15 +152,16 @@ class TestCompilerActor<D, I, O> extends Actor<Handlers<I, O>, string> implement
 	}
 }
 
-export function startTestCompilerActor<D, I = unknown, O = unknown>(
+export function startTestCompilerActor<D, I, O, const TSchema extends OptionsSchema>(
 	ctx: Context,
-	superFactory: TestCompilerSuperFactory<D, I, O>
+	optionsSchema: TSchema,
+	superFactory: TestCompilerSuperFactory<D, I, O, v.InferOutput<TSchema>>
 ) {
 	const connection = new WorkerConnection<Incoming<I, O>, Outgoing<I, O>>(
 		self as unknown as Worker
 	);
 	connection.start(ctx);
-	const actor = new TestCompilerActor(connection, superFactory);
+	const actor = new TestCompilerActor<D, I, O, TSchema>(connection, optionsSchema, superFactory);
 	ctx.onCancel(() => {
 		actor[Symbol.dispose]();
 	});
@@ -162,13 +172,20 @@ interface WorkerConstructor {
 	new (): Worker;
 }
 
+export type RemoteTestCompilerFactory<I, O> = (
+	ctx: Context,
+	host: RemoteCompilerFactoryOptions,
+	options: string
+) => Promise<TestCompiler<I, O>>;
+
 export function makeRemoteTestCompilerFactory<D, I, O>(
 	Worker: WorkerConstructor,
 	universalFactory: UniversalFactory<D, I, O>
-) {
+): RemoteTestCompilerFactory<I, O> {
 	return async (
 		ctx: Context,
-		{ input, output }: RemoteCompilerFactoryOptions
+		{ input, output }: RemoteCompilerFactoryOptions,
+		options: string
 	): Promise<TestCompiler<I, O>> => {
 		const worker = new Worker();
 		ctx.onCancel(() => {
@@ -194,7 +211,8 @@ export function makeRemoteTestCompilerFactory<D, I, O>(
 		using _ = ctx.onCancel(() => remote.destroy());
 		await remote.initialize({
 			universalFactoryFunction: universalFactory.toString(),
-			buffer
+			buffer,
+			options
 		});
 		return {
 			async compile(ctx, files) {

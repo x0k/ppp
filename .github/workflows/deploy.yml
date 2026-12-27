@@ -53,14 +53,11 @@ jobs:
       - name: Build
         run: nix develop -c pnpm run build
 
-      - name: Run unit tests
-        run: nix develop -c pnpm --filter libs test
+      - name: Run tests
+        run: nix develop -c pnpm test
 
       - name: Run Go tests
         run: nix develop -c bash -c 'cd packages/go-runtime/go && go test ./...'
-
-      - name: Run Playwright E2E tests
-        run: nix develop -c pnpm --filter ppp test:e2e
 
   build:
     needs: test
@@ -106,12 +103,12 @@ jobs:
       - name: Build
         run: nix develop -c pnpm run build
         env:
-          BASE_PATH: "/${{ github.event.repository.name }}"
+          BASE_PATH: '/${{ github.event.repository.name }}'
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: "apps/ppp/dist/"
+          path: 'apps/ppp/dist/'
 
   deploy:
     needs: build

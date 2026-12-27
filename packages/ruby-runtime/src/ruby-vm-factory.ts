@@ -11,6 +11,8 @@ import { inContext, type Context } from 'libs/context';
 import type { Streams } from 'libs/io';
 import { Stdin } from 'libs/wasi';
 
+import type { RubyOptions } from './options.js';
+
 export function rubyFilePath(file: File): string {
 	const name = file.filename.endsWith('.rb') ? file.filename : `${file.filename}.rb`;
 	return `/${name}`;
@@ -34,9 +36,10 @@ export async function createRubyVM(
 	ctx: Context,
 	streams: Streams,
 	wasmModule: WebAssembly.Module,
+	options: RubyOptions,
 	files: File[] = []
 ) {
-	const args: string[] = [];
+	const args = ['ruby.wasm', `-E${options.encoding}`, '-e_=0', ...(options.warnings ? ['-w'] : [])];
 	const env: string[] = [];
 
 	const rootContents = new Map<string, WasiFile>();
@@ -63,7 +66,7 @@ export async function createRubyVM(
 
 	//@ts-expect-error lack of type information
 	wasi.initialize(instance);
-	vm.initialize();
+	vm.initialize(args);
 
 	return vm;
 }

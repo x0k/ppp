@@ -48,7 +48,7 @@ func sources(codes ...string) []Source {
 func newCompilerOut(t *testing.T) (*Compiler, *strings.Builder) {
 	t.Helper()
 	out := &strings.Builder{}
-	c, err := New(&bytes.Buffer{}, out, &bytes.Buffer{})
+	c, err := New(&bytes.Buffer{}, out, &bytes.Buffer{}, 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,6 +255,51 @@ func TestMergeDotImport(t *testing.T) {
 	}
 	if err := p.Exec(context.Background()); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestExecutionBudgetStopsProgram(t *testing.T) {
+	out := &strings.Builder{}
+	c, err := New(&bytes.Buffer{}, out, &bytes.Buffer{}, 100000, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := c.Compile(context.Background(), sources(`package main
+
+func main() {
+	sum := 0
+	for i := 0; i < 1000000; i++ {
+		sum += i
+	}
+	println(sum)
+}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Exec(context.Background()); err == nil || !strings.Contains(err.Error(), "execution budget exhausted") {
+		t.Fatalf("expected execution budget error, got: %v", err)
+	}
+}
+
+func TestMemoryLimitStopsProgram(t *testing.T) {
+	out := &strings.Builder{}
+	c, err := New(&bytes.Buffer{}, out, &bytes.Buffer{}, 0, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := c.Compile(context.Background(), sources(`package main
+
+func main() {
+	buf := make([]byte, 4<<20)
+	println(len(buf))
+}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Exec(context.Background()); err == nil || !strings.Contains(err.Error(), "memory quota") {
+		t.Fatalf("expected memory quota error, got: %v", err)
 	}
 }
 

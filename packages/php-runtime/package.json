@@ -5,11 +5,13 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./php.wasm": "./dist/php.wasm"
 	},
 	"scripts": {
 		"check": "tsc",
+		"test": "vitest run",
 		"build": "vite build",
 		"format": "oxfmt",
 		"format:check": "oxfmt --check ."
@@ -21,9 +23,15 @@
 	},
 	"devDependencies": {
 		"@typescript/native": "npm:typescript@^7.1.2",
+		"@vitest/browser-playwright": "catalog:",
+		"playwright": "catalog:",
 		"typescript": "^6.0.3",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
-		"vite-plugin-static-copy": "catalog:"
+		"vite-plugin-static-copy": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"valibot": "catalog:"
 	}
 }

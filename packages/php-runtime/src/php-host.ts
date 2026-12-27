@@ -1,0 +1,106 @@
+import type { PHP } from '@php-wasm/universal';
+import type { Program, RuntimeCompilerFactory } from 'libs/compiler';
+import type { Context } from 'libs/context';
+import { cache, createCachedFetch as createFetch } from 'libs/fetch';
+import { hashString } from 'libs/hash';
+import type { Streams } from 'libs/io';
+import { createLogger, type Logger } from 'libs/logger';
+import type { TestCompiler } from 'libs/testing';
+
+import type { PhpOptions } from './options.js';
+import { phpCompilerFactory } from './php-compiler-factory.js';
+import { PHPProgram } from './php-program.js';
+import { PHPTestProgram } from './php-test-program.js';
+
+export interface PhpHostAssets {
+	phpWasmUrl: string;
+}
+
+export interface PhpTestOptions<I> {
+	functionName: string;
+	getArguments?: (input: I) => unknown[];
+}
+
+async function loadPhp(
+	ctx: Context,
+	streams: Streams,
+	logger: Logger,
+	assets: PhpHostAssets,
+	options: PhpOptions
+): Promise<PHP> {
+	const fetcher = createFetch(await cache('php-cache@', await hashString(assets.phpWasmUrl)));
+	const php = await phpCompilerFactory(
+		ctx,
+		async (info, resolve) => {
+			const { instance, module } = await WebAssembly.instantiateStreaming(
+				fetcher(assets.phpWasmUrl, { signal: ctx.signal }),
+				info
+			);
+			resolve(instance, module);
+		},
+		streams,
+		options
+	);
+	logger.info(`Loaded ${assets.phpWasmUrl}`);
+	return php;
+}
+
+export class PhpTestCompilerFactory {
+	protected readonly logger: Logger;
+
+	constructor(
+		protected readonly assets: PhpHostAssets,
+		protected readonly streams: Streams,
+		protected readonly options: PhpOptions
+	) {
+		this.logger = createLogger(streams.out);
+	}
+
+	async create<I, O>(
+		ctx: Context,
+		{ functionName, getArguments = (input: I) => [input] }: PhpTestOptions<I>
+	): Promise<TestCompiler<I, O>> {
+		const php = await loadPhp(ctx, this.streams, this.logger, this.assets, this.options);
+		return {
+			compile: async (ctx, files) => {
+				const program = new PHPTestProgram<I, O>(
+					this.streams,
+					php,
+					files,
+					functionName,
+					getArguments
+				);
+				ctx.onCancel(() => {
+					program[Symbol.dispose]();
+				});
+				return program;
+			}
+		};
+	}
+}
+
+export interface PhpTestWorkerConfig {
+	phpTestCompilerFactory: PhpTestCompilerFactory;
+}
+
+export interface PhpHost {
+	readonly compilerFactory: RuntimeCompilerFactory<PhpOptions, Program>;
+	createTestConfig(host: Streams, options: PhpOptions): PhpTestWorkerConfig;
+}
+
+export function createPhpHost(assets: PhpHostAssets): PhpHost {
+	return {
+		async compilerFactory(ctx, host, options) {
+			const logger = createLogger(host.out);
+			const php = await loadPhp(ctx, host, logger, assets, options);
+			return {
+				async compile(_, files) {
+					return new PHPProgram(files, php, host);
+				}
+			};
+		},
+		createTestConfig(host, options) {
+			return { phpTestCompilerFactory: new PhpTestCompilerFactory(assets, host, options) };
+		}
+	};
+}

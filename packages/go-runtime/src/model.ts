@@ -21,6 +21,8 @@ export interface CompilerConfig {
 	stdin: Reader;
 	stdout: Writer;
 	stderr: Writer;
+	budget: number;
+	maxMemoryMb: number;
 }
 
 export type Evaluator<O> = (signal: AbortSignal, code: string) => Promise<Result<O, string>>;

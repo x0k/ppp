@@ -1,8 +1,9 @@
-import type { TestCase, TestCompilerFactory } from 'libs/testing';
+import type { TestCase } from 'libs/testing';
+import type { RemoteTestCompilerFactory } from 'libs/testing/actor';
 
+import type { Language } from '#lib/language.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Locale } from '#lib/paraglide/runtime.js';
-import type { RemoteCompilerFactoryOptions } from 'libs/compiler/actor';
 
 export enum ProblemCategory {
 	DesignPatterns = 'design-patterns'
@@ -13,10 +14,17 @@ export interface ProblemMeta {
 	category: ProblemCategory;
 }
 
+export interface RuntimeLoader<I, O> {
+	loadCode: () => Promise<string>;
+	loadFactory: () => Promise<RemoteTestCompilerFactory<I, O>>;
+}
+
+export type ProblemRuntimes<I, O> = Partial<Record<Language, RuntimeLoader<I, O>>>;
+
 export interface Problem<I, O> {
 	meta: ProblemMeta;
 	content: Record<string, string>;
-	runtimes: Record<string, Runtime<I, O>>;
+	runtimes: ProblemRuntimes<I, O>;
 	testCases: TestCase<I, O>[];
 }
 
@@ -25,11 +33,6 @@ export const PROBLEM_CATEGORIES = Object.values(ProblemCategory);
 export const PROBLEM_CATEGORY_TO_LABEL: Record<ProblemCategory, () => string> = {
 	[ProblemCategory.DesignPatterns]: m.design_patterns
 };
-
-export interface Runtime<I, O> {
-	code: string;
-	factory: TestCompilerFactory<RemoteCompilerFactoryOptions, I, O>;
-}
 
 export const EDITOR_MIN_WIDTH = 5;
 export const DESCRIPTION_PANEL_MIN_WIDTH = 500;

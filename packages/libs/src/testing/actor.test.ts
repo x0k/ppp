@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as v from 'valibot';
 
 import { MessageType } from '../actor/model.js';
 import { createContext, withCancel, type Context } from '../context.js';
@@ -126,14 +127,21 @@ describe('startTestCompilerActor', () => {
 		const runContexts: Context[] = [];
 		const runInputs: number[] = [];
 		const streams: Streams[] = [];
+		let receivedOptions: { flag: boolean; retries: number } | undefined;
+		const optionsSchema = v.strictObject({
+			flag: v.boolean(),
+			retries: v.optional(v.number(), 3)
+		});
 		const superFactory = vi.fn(
 			async (
 				context: Context,
 				clientStreams: Streams,
-				evaluatedFactory: UniversalFactory<number, number, number>
+				evaluatedFactory: UniversalFactory<number, number, number>,
+				options: { flag: boolean; retries: number }
 			): Promise<TestCompiler<number, number>> => {
 				factoryCtx = context;
 				streams.push(clientStreams);
+				receivedOptions = options;
 				const probeCompiler = await evaluatedFactory(createContext(), 2);
 				const probeProgram = await probeCompiler.compile(createContext(), []);
 				expect(await probeProgram.run(createContext(), 5)).toBe(10);
@@ -155,7 +163,11 @@ describe('startTestCompilerActor', () => {
 			}
 		);
 
-		startTestCompilerActor<number, number, number>(ctx, superFactory);
+		startTestCompilerActor<number, number, number, typeof optionsSchema>(
+			ctx,
+			optionsSchema,
+			superFactory
+		);
 
 		const early = await sendRequest(fake, 0, 'test', 10);
 		expect(early.result).toEqual({ ok: false, error: 'Test runner not initialized' });
@@ -165,12 +177,15 @@ describe('startTestCompilerActor', () => {
 			payload: 'Test runner not initialized'
 		});
 
+		const clusterOptions = JSON.stringify({ flag: true });
 		const initialized = await sendRequest(fake, 1, 'initialize', {
 			buffer: new ArrayBuffer(1024),
-			universalFactoryFunction: universalFactory.toString()
+			universalFactoryFunction: universalFactory.toString(),
+			options: clusterOptions
 		});
 		expect(initialized.result).toEqual({ ok: true, value: undefined });
 		expect(superFactory).toHaveBeenCalledTimes(1);
+		expect(receivedOptions).toEqual({ flag: true, retries: 3 });
 		expect(factoryCtx?.signal.aborted).toBe(false);
 
 		const outputData = new Uint8Array([1, 2, 3]);
@@ -226,7 +241,13 @@ describe('startTestCompilerActor', () => {
 				}
 			})
 		});
-		const superFactory: TestCompilerSuperFactory<number, number, number> = async () => ({
+		const optionsSchema = v.strictObject({});
+		const superFactory: TestCompilerSuperFactory<
+			number,
+			number,
+			number,
+			v.InferOutput<typeof optionsSchema>
+		> = async () => ({
 			compile: async () => ({
 				run: async () => {
 					throw new Error('test failure');
@@ -234,14 +255,53 @@ describe('startTestCompilerActor', () => {
 			})
 		});
 
-		startTestCompilerActor<number, number, number>(ctx, superFactory);
+		startTestCompilerActor<number, number, number, typeof optionsSchema>(
+			ctx,
+			optionsSchema,
+			superFactory
+		);
 		await sendRequest(fake, 0, 'initialize', {
 			buffer: new ArrayBuffer(128),
-			universalFactoryFunction: universalFactory.toString()
+			universalFactoryFunction: universalFactory.toString(),
+			options: '{}'
 		});
 		await sendRequest(fake, 1, 'compile', []);
 		const result = await sendRequest(fake, 2, 'test', 1);
 		expect(result.result).toEqual({ ok: false, error: 'test failure' });
+	});
+
+	it('rejects malformed JSON and invalid options', async () => {
+		const fake = createFakeSelf();
+		vi.stubGlobal('self', fake.worker);
+		const ctx = createContext();
+		const superFactory = vi.fn(async (): Promise<TestCompiler<number, number>> => ({
+			compile: async () => ({ run: async () => 0 })
+		}));
+		const optionsSchema = v.strictObject({ flag: v.boolean() });
+
+		startTestCompilerActor<number, number, number, typeof optionsSchema>(
+			ctx,
+			optionsSchema,
+			superFactory
+		);
+
+		const malformed = await sendRequest(fake, 0, 'initialize', {
+			buffer: new ArrayBuffer(128),
+			universalFactoryFunction: (async () => ({})).toString(),
+			options: '{'
+		});
+		expect(malformed.result).toMatchObject({ ok: false });
+
+		const invalid = await sendRequest(fake, 1, 'initialize', {
+			buffer: new ArrayBuffer(128),
+			universalFactoryFunction: (async () => ({})).toString(),
+			options: JSON.stringify({ flag: 'yes' })
+		});
+		expect(invalid.result).toMatchObject({
+			ok: false,
+			error: expect.stringContaining('Expected boolean')
+		});
+		expect(superFactory).not.toHaveBeenCalled();
 	});
 });
 
@@ -276,8 +336,8 @@ describe('makeRemoteTestCompilerFactory', () => {
 			}
 		};
 
-		const factory = makeRemoteTestCompilerFactory(Worker, universalFactory);
-		const compiler = await factory(ctx, { input, output });
+		const factory = makeRemoteTestCompilerFactory<number, number, number>(Worker, universalFactory);
+		const compiler = await factory(ctx, { input, output }, '{}');
 		const worker = instances[0]!;
 
 		expect(worker.sent).toHaveLength(1);
@@ -336,8 +396,8 @@ describe('makeRemoteTestCompilerFactory', () => {
 			}
 		});
 
-		const factory = makeRemoteTestCompilerFactory(Worker, universalFactory);
-		const compiler = await factory(ctx, { input, output: { write() {} } });
+		const factory = makeRemoteTestCompilerFactory<number, number, number>(Worker, universalFactory);
+		const compiler = await factory(ctx, { input, output: { write() {} } }, '{}');
 		const program = await compiler.compile(ctx, []);
 		await expect(program.run(ctx, 1)).rejects.toBe('test failed');
 	});

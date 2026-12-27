@@ -5,49 +5,32 @@ import type { TestProgram } from 'libs/testing';
 import { inContext, type Context } from 'libs/context';
 
 import type { CppCompiler } from './cpp-compiler';
+import { cppEntryFile } from './cpp-files';
+import { createCppTestHarnessCode } from './test-harness.js';
 import { createProgramWASI } from './wasi';
 
-function encode(content: string): Uint8Array<ArrayBuffer> {
-	return new TextEncoder().encode(content) as Uint8Array<ArrayBuffer>;
-}
-
-function entryOf(files: File[]): File {
-	if (files.length === 1) {
-		return files[0];
-	}
-	for (const base of ['main', 'index']) {
-		const entry = files.find(
-			(file) => file.filename.replace(/\.(cpp|cc|cxx|c\+\+|c|C)$/i, '') === base
-		);
-		if (entry !== undefined) {
-			return entry;
-		}
-	}
-	return files[0];
-}
-
 /**
- * Compiles the user sources together with a generated `main.cpp` harness
- * (the user code must not define its own `main`), executes the result and
- * reads back the output file written by the harness into the working
- * directory of the program.
+ * Compiles the user sources together with a generic test harness main that
+ * invokes the configured function and reads back the JSON result written to
+ * the working directory.
  */
-export abstract class CppTestProgram<I, O> implements TestProgram<I, O> {
+export class CppTestProgram<I, O> implements TestProgram<I, O> {
 	protected textDecoder = new TextDecoder();
 
-	private harnessBody?: string;
 	private readonly outputFiles = new Map<string, Inode>();
 
 	constructor(
 		protected readonly files: File[],
 		protected readonly compiler: CppCompiler,
 		protected readonly streams: Streams,
+		protected readonly functionName: string,
+		protected readonly getArguments: (input: I) => unknown[],
 		protected readonly outputPath = 'case_output'
 	) {}
 
 	async run(ctx: Context, input: I): Promise<O> {
-		this.writeHarness(this.generateHarnessCode(input));
-		const program = await this.compiler.compile(ctx, this.filesWithHarness());
+		const files = this.filesWithHarness(this.getArguments(input));
+		const program = await this.compiler.compile(ctx, files);
 		await this.execute(ctx, program);
 		return this.readResult();
 	}
@@ -69,43 +52,13 @@ export abstract class CppTestProgram<I, O> implements TestProgram<I, O> {
 		}
 	}
 
-	protected filesWithHarness(): File[] {
-		const harness = `${this.code}
-
-#include <fstream>
-
-int main() {
-  ${this.harnessBody!}
-  std::ofstream file("${this.outputPath}");
-  file << output_content;
-  return 0;
-}
-`;
+	protected filesWithHarness(args: unknown[]): File[] {
+		const entry = cppEntryFile(this.files);
+		const harness = createCppTestHarnessCode(this.functionName, args, this.outputPath);
 		return [
-			...this.files.filter((file) => file !== entryOf(this.files)),
-			{ filename: 'main.cpp', content: harness }
+			...this.files.filter((file) => file !== entry),
+			{ filename: 'main.cpp', content: `${entry.content}\n${harness}` }
 		];
-	}
-
-	protected writeHarness(mainBody: string): void {
-		this.harnessBody = mainBody;
-	}
-
-	/**
-	 * Should generate statements computing a `std::string output_content`.
-	 * The user code must not define its own `main`.
-	 */
-	protected abstract generateOutputContentCode(input: I): string;
-
-	protected generateHarnessCode(input: I): string {
-		return `std::string output_content;
-{
-  ${this.generateOutputContentCode(input)}
-}`;
-	}
-
-	protected get code(): string {
-		return entryOf(this.files).content;
 	}
 
 	protected readOutputFile() {
@@ -116,9 +69,8 @@ int main() {
 		return file;
 	}
 
-	protected abstract transformResult(data: string): O;
-
 	protected readResult(): O {
-		return this.transformResult(this.textDecoder.decode(this.readOutputFile().data));
+		const data = this.textDecoder.decode(this.readOutputFile().data);
+		return JSON.parse(data) as O;
 	}
 }

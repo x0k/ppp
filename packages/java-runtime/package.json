@@ -5,11 +5,13 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./doppio.zip": "./dist/doppio/doppio.zip"
 	},
 	"scripts": {
 		"check": "tsc",
+		"test": "vitest run",
 		"prebuild": "./artifacts.sh",
 		"build": "node build.mjs",
 		"format": "oxfmt",
@@ -21,6 +23,12 @@
 		"libs": "workspace:*"
 	},
 	"devDependencies": {
-		"esbuild": "~0.28.2"
+		"@vitest/browser-playwright": "catalog:",
+		"esbuild": "~0.28.2",
+		"playwright": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"valibot": "catalog:"
 	}
 }

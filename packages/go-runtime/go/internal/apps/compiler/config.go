@@ -18,8 +18,10 @@ type ReaderConfig struct {
 }
 
 type CompilerConfig struct {
-	Logger LoggerConfig `js:"logger"`
-	Stdin  ReaderConfig `js:"stdin"`
-	Stdout WriterConfig `js:"stdout"`
-	Stderr WriterConfig `js:"stderr"`
+	Logger      LoggerConfig `js:"logger"`
+	Stdin       ReaderConfig `js:"stdin"`
+	Stdout      WriterConfig `js:"stdout"`
+	Stderr      WriterConfig `js:"stderr"`
+	Budget      int64        `js:"budget"`
+	MaxMemoryMb int64        `js:"maxMemoryMb"`
 }

@@ -1,15 +1,15 @@
 {
 	"name": "root",
 	"version": "0.0.0",
-	"author": "Krasilnikov Roman",
 	"private": true,
+	"author": "Krasilnikov Roman",
 	"type": "module",
-	"packageManager": "pnpm@10.28.0",
 	"scripts": {
 		"preinstall": "npx only-allow pnpm",
 		"build": "turbo run build",
 		"dev": "turbo run dev",
 		"check": "turbo run check",
+		"test": "turbo run test",
 		"preview": "turbo run preview",
 		"format": "turbo run format",
 		"format:check": "turbo run format:check"
@@ -22,14 +22,5 @@
 		"turbo": "^2.11.17",
 		"typescript": "^7.1.2"
 	},
-	"pnpm": {
-		"patchedDependencies": {
-			"browserfs@1.4.3": "patches/browserfs@1.4.3.patch",
-			"doppiojvm@0.5.0": "patches/doppiojvm@0.5.0.patch"
-		},
-		"onlyBuiltDependencies": [
-			"esbuild",
-			"@tailwindcss/oxide"
-		]
-	}
+	"packageManager": "pnpm@12.9.0"
 }

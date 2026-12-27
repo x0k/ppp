@@ -1,5 +1,8 @@
 import type { Logger } from 'libs/logger';
 import type { Fetcher } from 'libs/fetch';
+import type { Reader } from 'libs/io';
+
+import type { DotnetNullable, DotnetOptimization } from './options.js';
 
 export interface DotnetConfig {
 	mainAssemblyName: string;
@@ -33,15 +36,28 @@ export function createLibsLoader(fetcher: Fetcher): DotnetLibsLoader {
 	};
 }
 
+export interface StdinBridge {
+	read: () => Uint8Array;
+}
+
 export interface CompilerModuleImports {
 	logger: Logger;
 	loader: DotnetLibsLoader;
+	stdin: StdinBridge;
 }
 
 export interface CompilerModuleExports {
 	Compiler: {
 		Init: (dllUrls: string[]) => Promise<number>;
-		Compile: (filenames: string[], code: string[]) => number;
+		Compile: (
+			filenames: string[],
+			code: string[],
+			optimization: DotnetOptimization,
+			allowUnsafe: boolean,
+			checkOverflow: boolean,
+			nullable: DotnetNullable,
+			warningsAsErrors: boolean
+		) => number;
 		Run: (typeFullName: string, methodName: string, args: string[]) => number;
 		GetResultAsString: () => string | null;
 		DisposeAssembly: () => void;
@@ -56,6 +72,7 @@ export class DotnetCompilerFactory {
 	constructor(
 		protected readonly logger: Logger,
 		protected readonly loader: DotnetLibsLoader,
+		protected readonly stdin: Reader,
 		protected readonly compilerModule: DotnetModule<CompilerModuleImports, CompilerModuleExports>
 	) {}
 
@@ -63,7 +80,10 @@ export class DotnetCompilerFactory {
 		const { setModuleImports, getAssemblyExports, getConfig } = this.compilerModule;
 		setModuleImports(ES_MODULE_NAME, {
 			logger: this.logger,
-			loader: this.loader
+			loader: this.loader,
+			stdin: {
+				read: () => this.stdin.read()
+			}
 		});
 		const config = getConfig();
 		const exports = await getAssemblyExports(config.mainAssemblyName);

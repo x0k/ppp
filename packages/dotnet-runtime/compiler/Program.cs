@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices.JavaScript;
+using System.Text;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -52,6 +53,118 @@ public partial class Loader
   public static partial byte[] GetResult();
 }
 
+public partial class Stdin
+{
+  [JSImport("stdin.read", "main.js")]
+  public static partial byte[] Read();
+}
+
+// Console.In default throws PlatformNotSupportedException in the browser wasm
+// runtime, so bridge it to the editor terminal through the JSImport above.
+public sealed class StdinReader : TextReader
+{
+  private readonly Decoder decoder = Encoding.UTF8.GetDecoder();
+  private char[] chars = new char[256];
+  private int charIndex;
+  private int charCount;
+  private bool eof;
+  private bool pendingLineEnd;
+  private bool skipNextEmptyChunk;
+
+  public void PrepareForNewRun()
+  {
+    if (pendingLineEnd)
+    {
+      skipNextEmptyChunk = true;
+    }
+    pendingLineEnd = false;
+    eof = false;
+    decoder.Reset();
+    charIndex = 0;
+    charCount = 0;
+  }
+
+  public override int Peek()
+  {
+    return EnsureChars() ? chars[charIndex] : -1;
+  }
+
+  public override int Read()
+  {
+    if (!EnsureChars())
+    {
+      return -1;
+    }
+    var c = chars[charIndex++];
+    pendingLineEnd = c == '\n' && charIndex >= charCount;
+    return c;
+  }
+
+  public override int Read(char[] buffer, int index, int count)
+  {
+    ArgumentNullException.ThrowIfNull(buffer);
+    ArgumentOutOfRangeException.ThrowIfNegative(index);
+    ArgumentOutOfRangeException.ThrowIfNegative(count);
+    if (buffer.Length - index < count)
+    {
+      throw new ArgumentException("Invalid buffer range", nameof(count));
+    }
+    if (count == 0)
+    {
+      return 0;
+    }
+    if (!EnsureChars())
+    {
+      return 0;
+    }
+    var length = Math.Min(count, charCount - charIndex);
+    Array.Copy(chars, charIndex, buffer, index, length);
+    charIndex += length;
+    pendingLineEnd = length > 0 &&
+      buffer[index + length - 1] == '\n' &&
+      charIndex >= charCount;
+    return length;
+  }
+
+  private bool EnsureChars()
+  {
+    while (charIndex >= charCount)
+    {
+      if (eof)
+      {
+        return false;
+      }
+      Fill();
+    }
+    return true;
+  }
+
+  private void Fill()
+  {
+    charIndex = 0;
+    pendingLineEnd = false;
+    var chunk = Stdin.Read();
+    if (chunk == null || chunk.Length == 0)
+    {
+      if (skipNextEmptyChunk)
+      {
+        skipNextEmptyChunk = false;
+        charCount = 0;
+        return;
+      }
+      chars = new char[4];
+      charCount = decoder.GetChars(Array.Empty<byte>(), 0, 0, chars, 0, true);
+      eof = true;
+      return;
+    }
+    if (chars.Length < chunk.Length + 1)
+    {
+      chars = new char[chunk.Length + 1];
+    }
+    charCount = decoder.GetChars(chunk, 0, chunk.Length, chars, 0, false);
+  }
+}
+
 public partial class Compiler
 {
 
@@ -59,6 +172,7 @@ public partial class Compiler
   private static Assembly assembly;
 
   private static object executionResult;
+  private static readonly StdinReader stdin = new();
 
   // Main method is required but can be empty
   public static void Main() { }
@@ -72,7 +186,14 @@ public partial class Compiler
 
   [JSExport]
   [RequiresUnreferencedCode("Calls System.AppDomain.Load(Byte[])")]
-  internal static int Compile(string[] filenames, string[] code)
+  internal static int Compile(
+      string[] filenames,
+      string[] code,
+      string optimization,
+      bool allowUnsafe,
+      bool checkOverflow,
+      string nullable,
+      bool warningsAsErrors)
   {
     if (references == null)
     {
@@ -84,6 +205,20 @@ public partial class Compiler
       Logger.Error("Filenames and sources counts do not match");
       return -1;
     }
+    OptimizationLevel optimizationLevel = optimization switch
+    {
+      "debug" => OptimizationLevel.Debug,
+      "release" => OptimizationLevel.Release,
+      _ => throw new ArgumentOutOfRangeException(nameof(optimization), optimization, "Unknown optimization level"),
+    };
+    NullableContextOptions nullableContextOptions = nullable switch
+    {
+      "disable" => NullableContextOptions.Disable,
+      "enable" => NullableContextOptions.Enable,
+      "warnings" => NullableContextOptions.Warnings,
+      "annotations" => NullableContextOptions.Annotations,
+      _ => throw new ArgumentOutOfRangeException(nameof(nullable), nullable, "Unknown nullable context"),
+    };
     SyntaxTree[] trees = new SyntaxTree[code.Length];
     for (int i = 0; i < code.Length; i++)
     {
@@ -103,9 +238,17 @@ public partial class Compiler
       }
       trees[i] = tree;
     }
-    var op = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary).
-        WithAssemblyIdentityComparer(DesktopAssemblyIdentityComparer.Default);
-    var compilation = CSharpCompilation.Create("assembly.compiler", trees, references, op);
+    CSharpCompilationOptions compilationOptions = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary).
+        WithAssemblyIdentityComparer(DesktopAssemblyIdentityComparer.Default).
+        WithOptimizationLevel(optimizationLevel).
+        WithAllowUnsafe(allowUnsafe).
+        WithOverflowChecks(checkOverflow).
+        WithNullableContextOptions(nullableContextOptions);
+    if (warningsAsErrors)
+    {
+      compilationOptions = compilationOptions.WithGeneralDiagnosticOption(ReportDiagnostic.Error);
+    }
+    var compilation = CSharpCompilation.Create("assembly.compiler", trees, references, compilationOptions);
 
     using MemoryStream stream = new();
     var result = compilation.Emit(stream, options: new EmitOptions());
@@ -145,6 +288,10 @@ public partial class Compiler
       Logger.Error($"Method not found: {methodName}");
       return -1;
     }
+    stdin.PrepareForNewRun();
+#pragma warning disable CA1416 // Console.SetIn works with a custom TextReader in browser wasm.
+    Console.SetIn(stdin);
+#pragma warning restore CA1416
     executionResult = method.Invoke(null, arguments);
     return 0;
   }

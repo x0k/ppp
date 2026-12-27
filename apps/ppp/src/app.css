@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
+@source "../node_modules/@sjsf/daisyui5-theme/dist";
 @plugin 'daisyui/index.js' {
 	themes: business --default;
 }

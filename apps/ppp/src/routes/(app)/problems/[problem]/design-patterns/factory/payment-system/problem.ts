@@ -1,18 +1,22 @@
-import {
-	ProblemCategory,
-	type Problem,
-	type ProblemMeta,
-	type Runtime
-} from '#lib/problem/index.ts';
+import type { RemoteTestCompilerFactory } from 'libs/testing/actor';
+
+import type { Problem } from '#lib/problem/model.ts';
+import { createRuntimeLoaders } from '#lib/problem/runtime-loaders.ts';
+import meta from './meta.ts';
 import { type Input, type Output, testCases } from './tests-data';
 
-export const meta = {
-	titles: {
-		en: 'Payment system',
-		ru: 'Платежные системы'
-	},
-	category: ProblemCategory.DesignPatterns
-} satisfies ProblemMeta;
+const codeModules = import.meta.glob<string>('./*/code.*', {
+	base: './runtimes',
+	import: 'default',
+	query: '?raw'
+});
+
+const factoryModules = import.meta.glob<{ factory: RemoteTestCompilerFactory<Input, Output> }>(
+	'./*/factory.ts',
+	{
+		base: './runtimes'
+	}
+);
 
 export default {
 	meta,
@@ -22,9 +26,6 @@ export default {
 		query: '?raw',
 		eager: true
 	}),
-	runtimes: import.meta.glob<Runtime<Input, Output>>('./*/index.ts', {
-		base: './runtimes',
-		eager: true
-	}),
+	runtimes: createRuntimeLoaders<Input, Output>(codeModules, factoryModules),
 	testCases
 } satisfies Problem<Input, Output>;

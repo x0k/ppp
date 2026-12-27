@@ -23,7 +23,10 @@
 		"format:check": "oxfmt --check ."
 	},
 	"dependencies": {
-		"@andrewbranch/untar.js": "^1.0.4",
+		"@sjsf/daisyui5-theme": "^3.10.0",
+		"@sjsf/form": "^3.10.0",
+		"@sjsf/valibot-validator": "^3.10.0",
+		"@valibot/to-json-schema": "^1.8.1",
 		"@xterm/addon-fit": "^0.11.0",
 		"@xterm/xterm": "^6.0.0",
 		"cpp-runtime": "workspace:*",
@@ -46,6 +49,7 @@
 		"ruby-runtime": "workspace:*",
 		"rust-runtime": "workspace:*",
 		"typescript-runtime": "workspace:*",
+		"valibot": "catalog:",
 		"zig-runtime": "workspace:*"
 	},
 	"devDependencies": {

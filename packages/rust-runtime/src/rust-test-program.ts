@@ -6,20 +6,36 @@ import { isErr } from 'libs/result';
 import { assertOpenDir, lookupFile } from 'libs/wasi';
 
 import { rustEntryFile, writeRustSources } from './rust-files';
+import { createRustTestHarness } from './test-harness.js';
 
-export abstract class RustTestProgram<I, O> implements TestProgram<I, O> {
+/**
+ * Appends a generic test harness to the user's Rust entry file, invokes the
+ * configured function and reads back the JSON result written to the working
+ * directory.
+ */
+export class RustTestProgram<I, O> implements TestProgram<I, O> {
 	protected threads_count = 1;
+	protected textDecoder = new TextDecoder();
 
 	constructor(
 		protected readonly files: File[],
 		protected readonly wasi: WASI,
 		protected readonly miriModule: WebAssembly.Module,
-		protected readonly outputPath: string
+		protected readonly functionName: string,
+		protected readonly getArguments: (input: I) => unknown[],
+		protected readonly outputPath = 'case_output'
 	) {}
 
 	async run(ctx: Context, input: I): Promise<O> {
 		this.threads_count = 1;
-		this.writeSources(this.generateCaseExecutionCode(input));
+		const entry = rustEntryFile(this.files);
+		const harness = createRustTestHarness(
+			entry.content,
+			this.functionName,
+			this.getArguments(input),
+			this.outputPath
+		);
+		writeRustSources(this.rootDir, this.files, entry, harness);
 		const instance = await inContext(
 			ctx,
 			WebAssembly.instantiate(this.miriModule, {
@@ -75,34 +91,6 @@ export abstract class RustTestProgram<I, O> implements TestProgram<I, O> {
 		return dir;
 	}
 
-	protected get code(): string {
-		return rustEntryFile(this.files).content;
-	}
-
-	/**
-	 * Should generate a code that produces a variable `output_content: &[u8]`
-	 */
-	protected abstract generateOutputContentCode(input: I): string;
-
-	protected generateCaseExecutionCode(input: I): string {
-		return `${this.code}
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-  ${this.generateOutputContentCode(input)}
-  let mut output_file = std::fs::File::create("${this.outputPath}")?;
-  use std::io::Write;
-  output_file.write_all(output_content)?;
-  Ok(())
-}
-`;
-	}
-
-	protected writeSources(entryCode: string) {
-		writeRustSources(this.rootDir, this.files, rustEntryFile(this.files), entryCode);
-	}
-
-	protected abstract transformResult(data: string): O;
-
 	protected readOutputFile(): WasiFile {
 		const file = lookupFile(this.rootDir, this.outputPath);
 		if (isErr(file)) {
@@ -111,13 +99,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 		return file.value;
 	}
 
-	protected decodeFileContent(file: WasiFile): string {
-		return new TextDecoder('utf-8').decode(file.data);
-	}
-
 	protected readResult(): O {
-		const file = this.readOutputFile();
-		const content = this.decodeFileContent(file);
-		return this.transformResult(content);
+		const data = this.textDecoder.decode(this.readOutputFile().data);
+		return JSON.parse(data) as O;
 	}
 }

@@ -1,52 +1,29 @@
-import type { PyProxy } from 'pyodide/ffi';
-
 import type { File } from 'libs/compiler';
 import { inContext, type Context } from 'libs/context';
 import type { TestProgram } from 'libs/testing';
 
 import { pyEntryFile, writePyFiles, type Pyodide } from './py-program';
+import { createPythonTestHarnessCall, PYTHON_TEST_HARNESS_CODE } from './test-harness.js';
 
-function isPyProxy(obj: any): obj is PyProxy {
-	return typeof obj === 'object' && obj;
-}
-
-export abstract class PyTestProgram<I, O> implements TestProgram<I, O> {
-	private proxies: PyProxy[] = [];
-
+export class PyTestProgram<I, O> implements TestProgram<I, O> {
 	constructor(
 		protected readonly python: Pyodide,
-		protected readonly files: File[]
+		protected readonly files: File[],
+		protected readonly functionName: string,
+		protected readonly getArguments: (input: I) => unknown[]
 	) {}
-
-	protected abstract caseExecutionCode(input: I): string;
-
-	protected get code(): string {
-		return pyEntryFile(this.files).content;
-	}
-
-	protected transformCode(input: I): string {
-		return `${this.code}\n${this.caseExecutionCode(input)}`;
-	}
-
-	protected transformResult(result: any): O {
-		if (isPyProxy(result)) {
-			this.proxies.push(result);
-			return result.toJs({ pyproxies: this.proxies });
-		}
-		return result;
-	}
 
 	async run(ctx: Context, input: I): Promise<O> {
 		writePyFiles(this.python, this.files);
-		return this.transformResult(
-			await inContext(ctx, this.python.runPythonAsync(this.transformCode(input)))
-		);
-	}
-
-	[Symbol.dispose](): void {
-		for (const p of this.proxies) {
-			p.destroy();
+		const code = [
+			pyEntryFile(this.files).content,
+			PYTHON_TEST_HARNESS_CODE,
+			createPythonTestHarnessCall(this.functionName, this.getArguments(input))
+		].join('\n');
+		const result = await inContext(ctx, this.python.runPythonAsync(code));
+		if (typeof result !== 'string') {
+			throw new Error(`Unexpected test result type: ${typeof result}`);
 		}
-		this.proxies.length = 0;
+		return JSON.parse(result) as O;
 	}
 }

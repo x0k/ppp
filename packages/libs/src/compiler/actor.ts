@@ -18,13 +18,19 @@ import {
 } from '#libs/context';
 import { stringifyError } from '#libs/error';
 import { createLogger } from '#libs/logger';
-import type { ReadableStreamOfBytes, Streams, Writer } from '#libs/io';
+import type { ReadableStreamOfBytes, Writer } from '#libs/io';
+import * as v from 'valibot';
 
-import type { Compiler, CompilerFactory, File, Program } from './compiler.js';
+import type { Compiler, File, Program, RuntimeHost } from './compiler.js';
+
+interface InitializePayload {
+	buffer: SharedArrayBuffer | ArrayBuffer;
+	options: string;
+}
 
 interface Handlers {
 	[key: string]: any;
-	initialize(buffer: SharedArrayBuffer | ArrayBuffer): Promise<void>;
+	initialize(payload: InitializePayload): Promise<void>;
 	destroy(): void;
 
 	compile(files: File[]): Promise<void>;
@@ -42,7 +48,10 @@ type CompilerActorEvent = WriteEventMessage;
 
 type Outgoing = OutgoingMessage<Handlers, string> | CompilerActorEvent;
 
-class CompilerActor extends Actor<Handlers, string> implements Disposable {
+class CompilerActor<const TSchema extends OptionsSchema>
+	extends Actor<Handlers, string>
+	implements Disposable
+{
 	protected compiler: Compiler<Program> | null = null;
 	protected compilerCtx = createRecoverableContext(() => {
 		this.compiler = null;
@@ -57,10 +66,12 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 
 	constructor(
 		connection: Connection<Incoming, Outgoing>,
-		compilerFactory: CompilerFactory<Streams, Program>
+		optionsSchema: TSchema,
+		compilerFactory: CompilerFactory<v.InferOutput<TSchema>>
 	) {
 		const handlers: Handlers = {
-			initialize: async (buffer: SharedArrayBuffer) => {
+			initialize: async ({ buffer, options }) => {
+				const parsedOptions = v.parse(optionsSchema, JSON.parse(options));
 				this.compiler = await compilerFactory(
 					this.compilerCtx.ref,
 					createStreamsClient(new SharedQueue(buffer), {
@@ -71,7 +82,8 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 								payload: data
 							});
 						}
-					})
+					}),
+					parsedOptions
 				);
 			},
 			destroy: () => {
@@ -118,13 +130,22 @@ class CompilerActor extends Actor<Handlers, string> implements Disposable {
 	}
 }
 
-export function startCompilerActor(
+export type CompilerFactory<O> = (
 	ctx: Context,
-	compilerFactory: CompilerFactory<Streams, Program>
+	host: RuntimeHost,
+	options: O
+) => Promise<Compiler<Program>>;
+
+export type OptionsSchema = v.BaseSchema<unknown, unknown, v.BaseIssue<unknown>>;
+
+export function startCompilerActor<const TSchema extends OptionsSchema>(
+	ctx: Context,
+	optionsSchema: TSchema,
+	compilerFactory: CompilerFactory<v.InferOutput<TSchema>>
 ) {
 	const connection = new WorkerConnection<Incoming, Outgoing>(self as unknown as Worker);
 	connection.start(ctx);
-	const actor = new CompilerActor(connection, compilerFactory);
+	const actor = new CompilerActor(connection, optionsSchema, compilerFactory);
 	ctx.onCancel(() => {
 		actor[Symbol.dispose]();
 	});
@@ -140,10 +161,17 @@ export interface RemoteCompilerFactoryOptions {
 	output: Writer;
 }
 
-export function makeRemoteCompilerFactory(Worker: WorkerConstructor) {
+export type RemoteCompilerFactory = (
+	ctx: Context,
+	host: RemoteCompilerFactoryOptions,
+	options: string
+) => Promise<Compiler<Program>>;
+
+export function makeRemoteCompilerFactory(Worker: WorkerConstructor): RemoteCompilerFactory {
 	return async (
 		ctx: Context,
-		{ input, output }: RemoteCompilerFactoryOptions
+		{ input, output }: RemoteCompilerFactoryOptions,
+		options: string
 	): Promise<Compiler<Program>> => {
 		const worker = new Worker();
 		ctx.onCancel(() => {
@@ -167,7 +195,7 @@ export function makeRemoteCompilerFactory(Worker: WorkerConstructor) {
 			}
 		});
 		using _ = ctx.onCancel(() => remote.destroy());
-		await remote.initialize(buffer);
+		await remote.initialize({ buffer, options });
 		return {
 			async compile(ctx, files) {
 				using _ = ctx.onCancel(() => remote.stopCompile());

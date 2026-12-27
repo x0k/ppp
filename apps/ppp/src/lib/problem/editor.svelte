@@ -4,7 +4,13 @@
 	import { editor } from 'monaco-editor';
 	import { stringifyError } from 'libs/error';
 	import { createLogger } from 'libs/logger';
-	import { createContext, createRecoverableContext, withCancel, withTimeout } from 'libs/context';
+	import {
+		CanceledError,
+		createContext,
+		createRecoverableContext,
+		withCancel,
+		withTimeout
+	} from 'libs/context';
 	import { runTests, type TestCase, type TestCompiler } from 'libs/testing';
 	import type { ReadableStreamOfBytes } from 'libs/io';
 	import LucideInfo from '~icons/lucide/info';
@@ -17,11 +23,15 @@
 	import LucideRotateCcw from '~icons/lucide/rotate-ccw';
 
 	import { debouncedSave, immediateSave } from '#lib/sync-storage.svelte.ts';
-	import { LANGUAGES, LANGUAGE_TITLE, LANGUAGE_ICONS, isLanguage } from '#lib/language.ts';
+	import { createQuery } from '#lib/task.svelte.ts';
+	import { LANGUAGES, LANGUAGE_TITLE, LANGUAGE_ICONS, type Language } from '#lib/language.ts';
 	import { EditorPanelTab } from '#lib/editor-panel-tab.ts';
 	import { MONACO_LANGUAGE_ID } from '#lib/monaco.ts';
 	import { createSyncStorage } from '#lib/storage.ts';
 	import { DESCRIPTIONS } from '#lib/runtime/test-descriptions.ts';
+	import CompilerOptionsSettings from '#lib/runtime/compiler-options.svelte';
+	import { createCompilerOptionsState } from '#lib/runtime/compiler-options-state.svelte.ts';
+	import { createRuntimeLoadingState } from '#lib/runtime/runtime-loading.svelte.ts';
 	import Logo from '#lib/components/logo.svelte';
 	import Dropdown from '#lib/components/dropdown.svelte';
 	import ResizablePanel from '#lib/components/resizable-panel.svelte';
@@ -48,13 +58,14 @@
 		TabContent
 	} from '#lib/components/editor/panel/index.ts';
 	import { CheckBox, Number, Select } from '#lib/components/editor/controls/index.ts';
+	import RuntimeDownloadConfirmation from '#lib/components/editor/runtime-download-confirmation.svelte';
 	import { resolve } from '$app/paths';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import EditorProvider from '#lib/editor-provider.svelte';
 
 	import {
-		type Runtime,
+		type ProblemRuntimes,
 		ProblemCategory,
 		EDITOR_MIN_WIDTH,
 		DESCRIPTION_PANEL_MIN_WIDTH,
@@ -66,66 +77,40 @@
 		problemCategory: ProblemCategory;
 		contentId: string;
 		testCases: TestCase<I, O>[];
-		runtimes: Record<string, Runtime<I, O>>;
+		runtimes: ProblemRuntimes<I, O>;
 		children: Snippet;
 	}
 
-	const {
-		problemCategory,
-		contentId,
-		testCases,
-		runtimes: dirtyRuntimes,
-		children
-	}: Props<Input, Output> = $props();
+	const { problemCategory, contentId, testCases, runtimes, children }: Props<Input, Output> =
+		$props();
 
-	const runtimes = $derived.by(() => {
-		const result: Record<string, Runtime<Input, Output>> = {};
-		for (const key of Object.keys(dirtyRuntimes)) {
-			for (const lang of key.split('/')) {
-				if (isLanguage(lang)) {
-					result[lang] = dirtyRuntimes[key];
-					break;
-				}
-			}
-		}
-		return result;
-	});
-
-	const languages = LANGUAGES.filter((l) => l in runtimes);
+	const languages = LANGUAGES.filter((l) => runtimes[l] !== undefined);
 	if (languages.length === 0) {
 		throw new Error('No test runner factories provided');
 	}
 	const defaultLang = languages[0];
 	const langStorage = createSyncStorage(localStorage, 'test-editor-lang', defaultLang);
 	const initialLang = langStorage.load();
-	let lang = $derived(initialLang in runtimes ? initialLang : defaultLang);
+	let lang = $derived(runtimes[initialLang] ? initialLang : defaultLang);
 	immediateSave(langStorage, () => lang);
-	let runtime = $derived(runtimes[lang]);
-	let contentStorage = $derived(
-		createSyncStorage(sessionStorage, `test-editor-content-${contentId}-${lang}`, runtime.code)
+
+	function getRuntimeLoader(language: Language) {
+		const loader = runtimes[language];
+		if (!loader) {
+			throw new Error(`No runtime provided for language: ${language}`);
+		}
+		return loader;
+	}
+
+	const compilerOptionsState = createCompilerOptionsState(
+		sessionStorage,
+		`test-editor-compiler-options-${untrack(() => contentId)}`
 	);
+	$effect(() => {
+		compilerOptionsState.save(lang);
+	});
 
 	const model = editor.createModel('');
-	$effect(() => {
-		model.setValue(contentStorage.load());
-		editor.setModelLanguage(model, MONACO_LANGUAGE_ID[lang]);
-
-		let saveCallbackId: NodeJS.Timeout;
-		const disposable = model.onDidChangeContent(() => {
-			clearTimeout(saveCallbackId);
-			saveCallbackId = setTimeout(() => {
-				contentStorage.save(model.getValue());
-			}, 1000);
-			return () => {
-				clearTimeout(saveCallbackId);
-			};
-		});
-
-		return () => {
-			clearTimeout(saveCallbackId);
-			disposable.dispose();
-		};
-	});
 
 	const editorWidthStorage = createSyncStorage(
 		localStorage,
@@ -195,11 +180,65 @@
 		));
 	});
 	const terminalLogger = createLogger(terminal);
+	const runtimeLoading = createRuntimeLoadingState();
+
+	interface LoadedRuntime {
+		language: Language;
+		code: string;
+	}
+	const runtimeQuery = createQuery<[Language], LoadedRuntime>({
+		deps: () => [lang],
+		execute: async (_signal, language) => ({
+			language,
+			code: await getRuntimeLoader(language).loadCode()
+		}),
+		onFailure(failure) {
+			if (failure.reason === 'aborted') {
+				return;
+			}
+			const error =
+				failure.reason === 'error'
+					? failure.error
+					: new Error(`Runtime loading failed: ${failure.reason}`);
+			console.error(error);
+			terminalLogger.error(stringifyError(error));
+		}
+	});
+	const loadedRuntime = $derived(
+		runtimeQuery.current?.language === lang ? runtimeQuery.current : null
+	);
+	const runtimeReady = $derived(loadedRuntime !== null);
+
+	$effect(() => {
+		if (!loadedRuntime) {
+			return;
+		}
+		const { language, code } = loadedRuntime;
+		const contentStorage = createSyncStorage(
+			sessionStorage,
+			`test-editor-content-${contentId}-${language}`,
+			code
+		);
+		model.setValue(contentStorage.load());
+		editor.setModelLanguage(model, MONACO_LANGUAGE_ID[language]);
+
+		let saveCallbackId: NodeJS.Timeout;
+		const disposable = model.onDidChangeContent(() => {
+			clearTimeout(saveCallbackId);
+			saveCallbackId = setTimeout(() => {
+				contentStorage.save(model.getValue());
+			}, 1000);
+		});
+
+		return () => {
+			clearTimeout(saveCallbackId);
+			disposable.dispose();
+		};
+	});
 
 	const editorContext = new EditorContext(model, terminal, fitAddon);
 	setEditorContext(editorContext);
 
-	let testCompilerFactory = $derived(runtime.factory);
 	let status = $state<ProcessStatus>('stopped');
 	let lastTestId = $state(-1);
 	let testCompiler: TestCompiler<Input, Output> | null = null;
@@ -209,10 +248,13 @@
 		return withCancel(createContext());
 	});
 	$effect(() => () => compilerCtx[Symbol.dispose]());
+	$effect(() => () => runtimeLoading.reset());
 	$effect(() => {
 		inputMode;
-		testCompilerFactory;
+		compilerOptionsState.values[lang];
+		runtimes[lang];
 		compilerCtx.cancel();
+		runtimeLoading.reset();
 		status = 'stopped';
 	});
 	const programCtx = createRecoverableContext(() => withCancel(compilerCtx.ref));
@@ -221,14 +263,31 @@
 	async function handleRun() {
 		if (status === 'running') {
 			compilerCtx.cancel();
+			runtimeLoading.reset();
 			return;
 		}
+		const currentLang = lang;
+		const compilerContext = compilerCtx.ref;
 		const programCtxWithTimeout = withTimeout(programCtx.ref, executionTimeout);
 		status = 'running';
 		terminal.reset();
 		try {
 			if (testCompiler === null) {
-				testCompiler = await testCompilerFactory(compilerCtx.ref, { input, output: terminal });
+				const loadedCompiler = await runtimeLoading.withLoading(currentLang, async () => {
+					const testCompilerFactory = await getRuntimeLoader(currentLang).loadFactory();
+					if (compilerContext.signal.aborted) {
+						return null;
+					}
+					return await testCompilerFactory(
+						compilerContext,
+						{ input, output: terminal },
+						JSON.stringify(compilerOptionsState.snapshot(currentLang))
+					);
+				});
+				if (loadedCompiler === undefined || loadedCompiler === null) {
+					return;
+				}
+				testCompiler = loadedCompiler;
 			}
 			const testProgram = await testCompiler.compile(programCtxWithTimeout, [
 				{
@@ -238,6 +297,9 @@
 			]);
 			lastTestId = await runTests(programCtxWithTimeout, terminalLogger, testProgram, testCases);
 		} catch (err) {
+			if (err instanceof CanceledError) {
+				return;
+			}
 			console.error(err);
 			terminalLogger.error(stringifyError(err));
 		} finally {
@@ -247,7 +309,10 @@
 	}
 
 	function handleReset() {
-		model.setValue(runtime.code);
+		if (!loadedRuntime) {
+			return;
+		}
+		model.setValue(loadedRuntime.code);
 		editorContext.editor?.focus();
 	}
 
@@ -274,7 +339,11 @@
 					<button class="btn join-item btn-ghost btn-lg"><LucideChevronLeft /></button>
 					<button class="btn join-item btn-ghost btn-lg"><LucideChevronRight /></button>
 					<button class="btn join-item btn-ghost btn-lg"><LucideShuffle /></button>
-					<button onclick={handleReset} class="btn join-item btn-ghost btn-lg">
+					<button
+						onclick={handleReset}
+						disabled={!runtimeReady}
+						class="btn join-item btn-ghost btn-lg"
+					>
 						<LucideRotateCcw />
 					</button>
 				</div>
@@ -294,7 +363,7 @@
 		</EditorProvider>
 		<Panel bind:height={panelHeight} maxHeight={innerHeight.current!}>
 			<div class="flex flex-wrap items-center gap-1 p-0.5">
-				<RunButton {status} onClick={handleRun} />
+				<RunButton {status} disabled={!runtimeReady} onClick={handleRun} />
 				<Tabs>
 					<Tab tab={EditorPanelTab.Output} />
 					<Tab tab={EditorPanelTab.Tests}>
@@ -317,7 +386,7 @@
 				<VimStatus bind:vimState />
 				<Dropdown bind:value={lang} options={languages}>
 					{#snippet preLabel(lang)}
-						{@const Icon = LANGUAGE_ICONS[lang]}
+						{const Icon = $derived(LANGUAGE_ICONS[lang])}
 						<Icon />
 					{/snippet}
 					{#snippet label(lang)}
@@ -368,6 +437,12 @@
 							bind:value={executionTimeout}
 						/>
 						<Select bind:value={inputMode} title={m.input_mode()} options={INPUT_MODS} />
+						{#key lang}
+							<CompilerOptionsSettings
+								language={lang}
+								bind:value={compilerOptionsState.values[lang]}
+							/>
+						{/key}
 					</div>
 				</TabContent>
 			</div>
@@ -389,3 +464,9 @@
 		<button>close</button>
 	</form>
 </dialog>
+
+<RuntimeDownloadConfirmation
+	confirmation={runtimeLoading.confirmation}
+	onContinue={() => runtimeLoading.approve()}
+	onCancel={() => runtimeLoading.cancel()}
+/>

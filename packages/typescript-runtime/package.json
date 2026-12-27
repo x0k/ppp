@@ -7,23 +7,33 @@
 	"type": "module",
 	"exports": {
 		".": "./dist/index.js",
+		"./options": "./dist/options.js",
 		"./version": "./dist/version.js",
 		"./tsc.wasm": "./dist/tsc.wasm"
 	},
 	"scripts": {
 		"check": "tsc",
+		"test": "vitest run",
 		"build": "vite build",
 		"format": "oxfmt",
 		"format:check": "oxfmt --check ."
 	},
 	"dependencies": {
 		"@typescript/typescript-wasip1-wasm": "7.1.2",
+		"javascript-runtime": "workspace:*",
+		"libs": "workspace:*",
 		"typescript": "7.1.2"
 	},
 	"devDependencies": {
 		"@typescript/native": "npm:typescript@^7.1.2",
+		"@vitest/browser-playwright": "catalog:",
+		"playwright": "catalog:",
 		"vite": "catalog:",
 		"vite-plugin-dts": "catalog:",
-		"vite-plugin-static-copy": "catalog:"
+		"vite-plugin-static-copy": "catalog:",
+		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"valibot": "catalog:"
 	}
 }

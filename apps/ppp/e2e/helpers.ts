@@ -9,6 +9,12 @@ export function collectPageErrors(page: Page): string[] {
 	return errors;
 }
 
+export async function confirmRuntimeDownload(page: Page) {
+	await expect(page.getByText('Download runtime?')).toBeVisible();
+	await page.getByRole('button', { name: 'Continue', exact: true }).click();
+	await expect(page.getByText('Download runtime?')).toHaveCount(0);
+}
+
 export async function openPaymentSystemSolution(
 	page: Page,
 	lang: string,
@@ -40,6 +46,7 @@ export async function runPaymentSystemSolution(
 ): Promise<string[]> {
 	const errors = await openPaymentSystemSolution(page, lang, title, code);
 	await page.getByRole('button', { name: /Run/i }).click();
+	await confirmRuntimeDownload(page);
 	await expect(page.getByText('3/3')).toBeVisible({ timeout: 120_000 });
 	return errors;
 }
@@ -54,6 +61,7 @@ export async function runEditorProgram(page: Page, title: string): Promise<strin
 	await expect(page.locator('details.dropdown summary')).toContainText(title);
 
 	await page.getByRole('button', { name: /Run/i }).click();
+	await confirmRuntimeDownload(page);
 	await expect(page.locator('.xterm-rows')).toContainText('Hello, World!', { timeout: 120_000 });
 	await expect(page.locator('.xterm-rows')).not.toContainText('[ERROR]');
 	return errors;

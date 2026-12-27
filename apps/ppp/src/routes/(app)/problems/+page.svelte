@@ -1,18 +1,17 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
-	import type { ProblemMeta } from '#lib/problem/index.ts';
+	import type { ProblemMeta } from '#lib/problem/model.ts';
 
-	const problems = import.meta.glob<ProblemMeta>('./\\[problem\\]/**/problem.ts', {
+	const problems = import.meta.glob<ProblemMeta>('./\\[problem\\]/**/meta.ts', {
 		eager: true,
-		import: 'meta'
+		import: 'default'
 	});
 
 	const lang = getLocale();
 
 	function getHref(path: string) {
-		const idx = path.lastIndexOf('/', path.length - 12) + 1;
-		const problem = path.slice(idx).replace(/\/problem\.ts$/, '');
+		const problem = path.split('/').at(-2)!;
 		return localizeHref(resolve('/(app)/problems/[problem]', { problem }));
 	}
 </script>

@@ -1,4 +1,4 @@
 {
-  "dotnet.defaultSolution": "disable",
-  "git.ignoreLimitWarning": true
+	"dotnet.defaultSolution": "disable",
+	"git.ignoreLimitWarning": true
 }

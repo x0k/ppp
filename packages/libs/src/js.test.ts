@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { compileJsFiles, compileJsModule } from './js.js';
+import { compileJsFiles, compileJsModule, compileJsScript } from './js.js';
 
 describe('compileJsModule', () => {
 	it('imports a module from source code', async () => {
@@ -9,6 +9,50 @@ describe('compileJsModule', () => {
 		);
 		expect(module.default).toBe(42);
 		expect(module.answer).toBe(42);
+	});
+});
+
+describe('compileJsScript', () => {
+	it('runs a classic script and exposes top-level bindings', async () => {
+		try {
+			const scope = await compileJsScript<Record<string, unknown>>([
+				{
+					filename: 'main.js',
+					content: `var pppScriptTestValue = 21; function pppScriptTestAnswer() { return pppScriptTestValue * 2; }`
+				}
+			]);
+			expect(scope.pppScriptTestValue).toBe(21);
+			expect(scope.pppScriptTestAnswer).toBeTypeOf('function');
+			expect((scope.pppScriptTestAnswer as () => number)()).toBe(42);
+		} finally {
+			delete (globalThis as Record<string, unknown>).pppScriptTestValue;
+			delete (globalThis as Record<string, unknown>).pppScriptTestAnswer;
+		}
+	});
+
+	it('throws when no files are provided', async () => {
+		await expect(compileJsScript([])).rejects.toThrow('No files to compile');
+	});
+
+	it('rejects multiple files', async () => {
+		await expect(
+			compileJsScript([
+				{ filename: 'main.js', content: 'console.log(1);' },
+				{ filename: 'other.js', content: 'console.log(2);' }
+			])
+		).rejects.toThrow('Script mode does not support multiple files; received 2');
+	});
+
+	it.each([
+		`import value from './value.js';`,
+		`import './value.js';`,
+		`import('./value.js');`,
+		`export function answer() { return 42; }`,
+		`console.log(import.meta.url);`
+	])('rejects module syntax: %s', async (content) => {
+		await expect(compileJsScript([{ filename: 'main.js', content }])).rejects.toThrow(
+			'Script mode does not support imports or exports; use module mode instead'
+		);
 	});
 });
 

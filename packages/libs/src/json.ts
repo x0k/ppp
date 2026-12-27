@@ -1,3 +1,7 @@
+export type JsonPrimitive = string | number | boolean | null;
+
+export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
+
 export function stringify(obj: any, spaces?: number | string) {
 	const seen = new WeakSet();
 	return JSON.stringify(

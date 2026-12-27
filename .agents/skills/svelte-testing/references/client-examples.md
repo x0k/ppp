@@ -45,9 +45,7 @@ describe('Button Component', () => {
 		await expect.element(firstButton).toHaveTextContent('Clicked: 1');
 
 		await secondButton.click();
-		await expect
-			.element(secondButton)
-			.toHaveTextContent('Clicked: 1');
+		await expect.element(secondButton).toHaveTextContent('Clicked: 1');
 	});
 });
 ```

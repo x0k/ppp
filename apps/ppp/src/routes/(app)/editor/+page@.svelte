@@ -4,7 +4,13 @@
 	import LucideGithub from '~icons/lucide/github';
 	import LucideInfo from '~icons/lucide/info';
 
-	import { createContext, createRecoverableContext, withCancel, withTimeout } from 'libs/context';
+	import {
+		CanceledError,
+		createContext,
+		createRecoverableContext,
+		withCancel,
+		withTimeout
+	} from 'libs/context';
 	import { createLogger } from 'libs/logger';
 	import { stringifyError } from 'libs/error';
 	import type { Compiler, Program } from 'libs/compiler';
@@ -15,6 +21,9 @@
 	import { createSyncStorage } from '#lib/storage.ts';
 	import { MONACO_LANGUAGE_ID } from '#lib/monaco.ts';
 	import { DESCRIPTIONS } from '#lib/runtime/descriptions.ts';
+	import CompilerOptionsSettings from '#lib/runtime/compiler-options.svelte';
+	import { createCompilerOptionsState } from '#lib/runtime/compiler-options-state.svelte.ts';
+	import { createRuntimeLoadingState } from '#lib/runtime/runtime-loading.svelte.ts';
 	import Dropdown from '#lib/components/dropdown.svelte';
 	import {
 		Editor,
@@ -39,6 +48,7 @@
 		PanelToggle
 	} from '#lib/components/editor/panel/index.ts';
 	import { CheckBox, Number, Select } from '#lib/components/editor/controls/index.ts';
+	import RuntimeDownloadConfirmation from '#lib/components/editor/runtime-download-confirmation.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import EditorProvider from '#lib/editor-provider.svelte';
 
@@ -58,6 +68,10 @@
 	let contentStorage = $derived(
 		createSyncStorage(sessionStorage, `editor-content-${lang}`, runtime.initialValue)
 	);
+	const compilerOptionsState = createCompilerOptionsState(localStorage, 'editor-compiler-options');
+	$effect(() => {
+		compilerOptionsState.save(lang);
+	});
 
 	const model = editor.createModel('');
 	$effect(() => {
@@ -114,6 +128,7 @@
 		));
 	});
 	const terminalLogger = createLogger(terminal);
+	const runtimeLoading = createRuntimeLoadingState();
 
 	setEditorContext(new EditorContext(model, terminal, fitAddon));
 
@@ -125,10 +140,13 @@
 		return withCancel(createContext());
 	});
 	$effect(() => () => compilerCtx[Symbol.dispose]());
+	$effect(() => () => runtimeLoading.reset());
 	$effect(() => {
 		inputMode;
+		compilerOptionsState.values[lang];
 		compilerFactory;
 		compilerCtx.cancel();
+		runtimeLoading.reset();
 		status = 'stopped';
 	});
 	const programCtx = createRecoverableContext(() => withCancel(compilerCtx.ref));
@@ -140,6 +158,7 @@
 			// So the only way to stop them is to kill the worker
 			// But in the future we can use `programCtxWithCancel[1]` to stop programs normally
 			compilerCtx.cancel();
+			runtimeLoading.reset();
 			return;
 		}
 		const programCtxWithTimeout = withTimeout(programCtx.ref, executionTimeout);
@@ -147,7 +166,17 @@
 		terminal.reset();
 		try {
 			if (compiler === null) {
-				compiler = await compilerFactory(compilerCtx.ref, { input, output: terminal });
+				const loadedCompiler = await runtimeLoading.withLoading(lang, () =>
+					compilerFactory(
+						compilerCtx.ref,
+						{ input, output: terminal },
+						JSON.stringify(compilerOptionsState.snapshot(lang))
+					)
+				);
+				if (loadedCompiler === undefined) {
+					return;
+				}
+				compiler = loadedCompiler;
 			}
 			const program = await compiler.compile(programCtxWithTimeout, [
 				{
@@ -157,6 +186,9 @@
 			]);
 			await program.run(programCtxWithTimeout);
 		} catch (err) {
+			if (err instanceof CanceledError) {
+				return;
+			}
 			console.error(err);
 			terminalLogger.error(stringifyError(err));
 		} finally {
@@ -184,7 +216,7 @@
 				<VimStatus bind:vimState />
 				<Dropdown bind:value={lang} options={languages}>
 					{#snippet preLabel(lang)}
-						{@const Icon = LANGUAGE_ICONS[lang]}
+						{const Icon = $derived(LANGUAGE_ICONS[lang])}
 						<Icon />
 					{/snippet}
 					{#snippet label(lang)}
@@ -220,6 +252,12 @@
 							bind:value={executionTimeout}
 						/>
 						<Select bind:value={inputMode} title={m.input_mode()} options={INPUT_MODS} />
+						{#key lang}
+							<CompilerOptionsSettings
+								language={lang}
+								bind:value={compilerOptionsState.values[lang]}
+							/>
+						{/key}
 					</div>
 				</TabContent>
 			</div>
@@ -241,3 +279,9 @@
 		<button>close</button>
 	</form>
 </dialog>
+
+<RuntimeDownloadConfirmation
+	confirmation={runtimeLoading.confirmation}
+	onContinue={() => runtimeLoading.approve()}
+	onCancel={() => runtimeLoading.cancel()}
+/>

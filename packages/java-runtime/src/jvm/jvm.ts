@@ -1,7 +1,10 @@
 import Doppio from 'doppiojvm';
 import type JVMTypes from 'doppiojvm/dist/typings/includes/JVMTypes';
 
+import { installClasspathCache } from './classpath-cache';
 import { ThreadPool } from './threadpool';
+
+installClasspathCache();
 
 export const {
 	VM: { Util: util }
